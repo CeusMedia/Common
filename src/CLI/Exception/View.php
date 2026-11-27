@@ -36,7 +36,7 @@ use InvalidArgumentException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class View
+class View implements \Stringable
 {
 	protected ?Throwable $exception		= NULL;
 	protected string $heading			= 'Exception:';
@@ -62,6 +62,7 @@ class View
 	/**
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->render();
@@ -156,14 +157,15 @@ class View
 	 */
 	protected function renderFactsBlock(): string
 	{
-		$fullClassName	= get_class( $this->exception );
+		$exception		= $this->requireException();
+		$fullClassName	= $exception::class;
 		$spaceParts	= explode( '\\', (string) preg_replace( '/^\\\\/', '', $fullClassName ) );
 		$revCan		= join( '/', array_reverse( $spaceParts ) );
 		$className	= array_pop( $spaceParts );
 		$namespace	= join( '\\', $spaceParts );
 		return join( PHP_EOL, [
 			'Facts:',
-			'- File:Line:   '.$this->exception->getFile().':'.$this->exception->getLine(),
+			'- File:Line:   '.$exception->getFile().':'.$exception->getLine(),
 //			'- Class Name:  '.$fullClassName,
 			'- Class/Type:  '.$className.( '' !== $namespace ? ' (in '.$namespace.')' : '' ),
 			'- rCanonical:  '.str_replace( '/Exception', 'Exception', $revCan ),
@@ -176,7 +178,7 @@ class View
 	protected function renderTraceBlock(): string
 	{
 		$lines	= [];
-		foreach( $this->exception->getTrace() as $nr => $step ){
+		foreach( $this->requireException()->getTrace() as $nr => $step ){
 			$number			= str_pad( '#'.( $nr + 1 ), 4, ' ', STR_PAD_RIGHT );
 			$classPrefix	= '' !== ($step['class'] ?? '') ? ($step['class'] ?? '').' '.($step['type'] ?? '').' ' : '';
 			$arguments		= implode( ', ', $step['args'] ?? [] );
@@ -191,5 +193,16 @@ class View
 		}
 		$lines[]	= 'Trace:';
 		return join( PHP_EOL, array_reverse( $lines ) );
+	}
+
+	/**
+	 *	@return		Throwable
+	 *	@throws		InvalidArgumentException	if no exception is set
+	 */
+	protected function requireException(): Throwable
+	{
+		if( NULL === $this->exception )
+			throw new InvalidArgumentException( 'No exception set' );
+		return $this->exception;
 	}
 }

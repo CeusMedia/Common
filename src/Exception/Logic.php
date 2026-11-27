@@ -56,9 +56,6 @@ class Logic extends Runtime
 	use RenderableTrait;
 	use SerializableTrait;
 
-	/**	@var		string		$subject		Subject on which this logic exception happened */
-	protected string $subject;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -68,10 +65,9 @@ class Logic extends Runtime
 	 *	@param		string			$subject		Subject on which this logic exception happened
 	 *	@return		void
 	 */
-	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, string $subject = '' )
+	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, protected string $subject = '' )
 	{
 		parent::__construct( $message, $code, $previous );
-		$this->subject	= $subject;
 	}
 
 	/**

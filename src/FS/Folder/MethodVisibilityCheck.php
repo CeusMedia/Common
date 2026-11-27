@@ -45,11 +45,11 @@ use FilterIterator;
  */
 class MethodVisibilityCheck
 {
-	public int $count	= 0;
+	public protected(set) int $count	= 0;
 
-	public int $found	= 0;
+	public protected(set) int $found	= 0;
 
-	public array $list	= [];
+	public protected(set) array $list	= [];
 
 	/**
 	 *	Scans a folder containing PHP files for methods without defined visibility.

@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\FS\File\ICal;
 
 use CeusMedia\Common\FS\File\ICal\Builder;
+use CeusMedia\Common\XML\DOM\Node;
 use CeusMedia\CommonTest\BaseCase;
 
 /**
@@ -34,6 +35,8 @@ class BuilderTest extends BaseCase
 	 */
 	public function tearDown(): void
 	{
+		//  line break is stored statically, so reset to default
+		new Builder();
 	}
 
 	/**
@@ -43,10 +46,14 @@ class BuilderTest extends BaseCase
 	 */
 	public function test__construct()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Builder::__construct();
-		self::assertEquals( $assertion, $creation );
+		$tree		= $this->getTree();
+
+		$builder	= new Builder();
+		self::assertStringContainsString( "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n", $builder->build( $tree ) );
+
+		$builder	= new Builder( "\n" );
+		self::assertStringContainsString( "BEGIN:VCALENDAR\nVERSION:2.0\n", $builder->build( $tree ) );
+		self::assertStringNotContainsString( "\r", $builder->build( $tree ) );
 	}
 
 	/**
@@ -56,10 +63,39 @@ class BuilderTest extends BaseCase
 	 */
 	public function testBuild()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Builder::build();
-		self::assertEquals( $assertion, $creation );
+		$builder	= new Builder( "\n" );
+		$assertion	= implode( "\n", [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'BEGIN:VEVENT',
+			'UID:test-1',
+			'DTSTART;VALUE=DATE:20261102',
+			'SUMMARY;LANGUAGE=de:Test',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		] );
+		self::assertSame( $assertion, $builder->build( $this->getTree() ) );
+
+		self::assertSame( '', $builder->build( new Node( 'root' ) ) );
+	}
+
+	/**
+	 *	Returns XML tree of a calendar with one event.
+	 *	@access		protected
+	 *	@return		Node
+	 */
+	protected function getTree(): Node
+	{
+		$event		= new Node( 'vevent' );
+		$event->addChild( new Node( 'uid', 'test-1' ) );
+		$event->addChild( new Node( 'dtstart', '20261102', ['value' => 'DATE'] ) );
+		$event->addChild( new Node( 'summary', 'Test', ['language' => 'de'] ) );
+		$calendar	= new Node( 'vcalendar' );
+		$calendar->addChild( new Node( 'version', '2.0' ) );
+		$calendar->addChild( $event );
+		$tree		= new Node( 'root' );
+		$tree->addChild( $calendar );
+		return $tree;
 	}
 
 	/**

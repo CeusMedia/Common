@@ -37,6 +37,7 @@ use CeusMedia\Common\ADT\URL;
 use CeusMedia\Common\Alg\Time\Clock;
 use CeusMedia\Common\Alg\UnitFormater;
 use CeusMedia\Common\Env;
+use CurlHandle;
 use RuntimeException;
 
 /**
@@ -53,7 +54,7 @@ use RuntimeException;
 class Downloader
 {
 	/**	@var		bool				$showFileName		Flag: show File Name */
-	public bool $redirected				= FALSE;
+	public protected(set) bool $redirected				= FALSE;
 
 	/**	@var		bool				$showHeaders		Flag: show Headers */
 	public bool $showFileName			= TRUE;
@@ -105,6 +106,7 @@ class Downloader
 	 *	@param		string		$savePath			Path to save File to
 	 *	@param		bool		$force				Flag: overwrite File if already existing
 	 *	@return		int
+	 *	@throws		RuntimeException		if URL is empty or download fails
 	 */
 	public function downloadUrl( URL|string $url, string $savePath = '', bool $force = FALSE ): int
 	{
@@ -137,7 +139,7 @@ class Downloader
 		//  store full File Name
 		$this->fileUri	= $savePath.$fileName;
 		//  store Temp File Name
-		$this->tempUri	= sys_get_temp_dir().$fileName.".part";
+		$this->tempUri	= rtrim( sys_get_temp_dir(), '/' ).'/'.$fileName.".part";
 		//  File already exists
 		if( file_exists( $this->fileUri ) ){
 			//  force not set
@@ -158,16 +160,20 @@ class Downloader
 			//  use Template
 			printf( $this->templateFileName, $fileName );
 
+		$urlString	= $url->get();
+		if( '' === $urlString )
+			throw new RuntimeException( 'URL is empty' );
+
 		//  start clock
 		$this->clock	= new Clock;
 		//  start cURL
 		$ch = curl_init();
 		//  set URL in cURL Handle
-		curl_setopt( $ch, CURLOPT_URL, $url->get() );
+		curl_setopt( $ch, CURLOPT_URL, $urlString );
 		//  set Callback Method for Headers
-		curl_setopt( $ch, CURLOPT_HEADERFUNCTION, [$this, 'readHeader'] );
+		curl_setopt( $ch, CURLOPT_HEADERFUNCTION, $this->readHeader(...) );
 		//  set Callback Method for Body
-		curl_setopt( $ch, CURLOPT_WRITEFUNCTION, [$this, 'readBody'] );
+		curl_setopt( $ch, CURLOPT_WRITEFUNCTION, $this->readBody(...) );
 		//  execute cURL Request
 		curl_exec( $ch );
 
@@ -185,14 +191,18 @@ class Downloader
 	/**
 	 *	Callback Method for reading Body Chunks.
 	 *	@access		protected
-	 *	@param		resource	$ch			cURL Handle
+	 *	@param		CurlHandle	$ch			cURL Handle
 	 *	@param		string		$string		Body Chunk Content
 	 *	@return		int
 	 *	@noinspection PhpUnusedParameterInspection
 	 *	@noinspection PhpRedundantOptionalArgumentInspection
 	 */
-	protected function readBody( $ch, string $string ): int
+	protected function readBody( CurlHandle $ch, string $string ): int
 	{
+		$fileUri	= $this->fileUri;
+		$tempUri	= $this->tempUri;
+		if( NULL === $fileUri || NULL === $tempUri )
+			throw new RuntimeException( 'No download in progress' );
 		//  get Length of Body Chunk
 		$length	= strlen( $string );
 		//  add Length to current Load Length
@@ -232,11 +242,11 @@ class Downloader
 		//  File Size is known from Header
 		if( $this->fileSize )
 			//  save to Temp File
-			$saveUri	= $this->tempUri;
+			$saveUri	= $tempUri;
 		//  File Size is not known
 		else
 			//  save File directly to Save Path
-			$saveUri	= $this->fileUri;
+			$saveUri	= $fileUri;
 
 		//  open File for appending
 		$fp	= fopen( $saveUri, "ab+" );
@@ -250,11 +260,11 @@ class Downloader
 		//  File Size is known and File is complete
 		if( $this->fileSize && $this->fileSize == $this->loadSize ){
 			//  move Temp File to Save Path
-			rename( $this->tempUri, $this->fileUri );
+			rename( $tempUri, $fileUri );
 			//  show Progress
 			if( $this->showProgress && $this->templateBodyDone ){
 				//  get File Name from File URI
-				$fileName	= basename( $this->fileUri );
+				$fileName	= basename( $fileUri );
 
 				//  get current Duration
 				$time	= $this->clock->stop( 6, 0 );
@@ -276,12 +286,12 @@ class Downloader
 	/**
 	 *	Callback Method for reading Headers.
 	 *	@access		protected
-	 *	@param		resource	$ch			cURL Handle
+	 *	@param		CurlHandle	$ch			cURL Handle
 	 *	@param		string		$string		Header String
 	 *	@return		int
 	 *	@noinspection PhpUnusedParameterInspection
 	 */
-	protected function readHeader( $ch, string $string ): int
+	protected function readHeader( CurlHandle $ch, string $string ): int
 	{
 		//  get Length of Header String
 		$length = strlen( $string );
@@ -314,6 +324,8 @@ class Downloader
 				$this->redirected	= TRUE;
 				if( $this->templateRedirect )
 					printf( $this->templateRedirect, $content );
+				if( NULL === $this->fileUri )
+					throw new RuntimeException( 'No download in progress' );
 				$loader	= new Downloader();
 				$loader->downloadUrl( $content, dirname( $this->fileUri ) );
 			}

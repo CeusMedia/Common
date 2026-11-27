@@ -41,9 +41,9 @@ namespace CeusMedia\Common\Alg;
  */
 class SgmlTagReader
 {
-	public const TRANSFORM_NO			= 0;
-	public const TRANSFORM_LOWERCASE	= 1;
-	public const TRANSFORM_UPPERCASE	= 2;
+	public const int TRANSFORM_NO			= 0;
+	public const int TRANSFORM_LOWERCASE	= 1;
+	public const int TRANSFORM_UPPERCASE	= 2;
 
 	/**
 	 *	Returns Attributes from a Tag.
@@ -83,14 +83,11 @@ class SgmlTagReader
 	public static function getNodeName( string $string, int $transform = self::TRANSFORM_NO ): string
 	{
 		$data	= self::getTagData( $string );
-		switch( $transform ){
-			case self::TRANSFORM_LOWERCASE:
-				return strtolower( $data['nodename'] );
-			case self::TRANSFORM_UPPERCASE:
-				return strtoupper( $data['nodename'] );
-			default:
-				return $data['nodename'];
-		}
+		return match( $transform ){
+			self::TRANSFORM_LOWERCASE => strtolower( $data['nodename'] ),
+			self::TRANSFORM_UPPERCASE => strtoupper( $data['nodename'] ),
+			default => $data['nodename'],
+		};
 	}
 
 	/**

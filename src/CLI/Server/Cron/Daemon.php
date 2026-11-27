@@ -43,8 +43,6 @@ use CeusMedia\Common\FS\File\Log\Writer as LogWriter;
  */
 class Daemon
 {
-	/**	@var		string		$cronTab		Cron Tab File */
-	protected string $cronTab;
 	/**	@var		LogWriter	$logFile		Message Log File */
 	protected LogWriter $logFile;
 
@@ -55,9 +53,8 @@ class Daemon
 	 *	@param		string		$logFile		Message Log File
 	 *	@return		void
 	 */
-	public function __construct( string $cronTab, string $logFile = "cron.log" )
+	public function __construct( protected string $cronTab, string $logFile = "cron.log" )
 	{
-		$this->cronTab	= $cronTab;
 		$this->logFile	= new LogWriter( $logFile );
 		ob_implicit_flush();
 		set_time_limit( 0 );

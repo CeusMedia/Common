@@ -49,6 +49,9 @@ class BarAcross
 {
 	protected Chart $chart;
 
+	/**	@var	array		$options		Options of graph, set by chart, may be adjusted on build (e.g. legend) */
+	public array $options	= [];
+
 	public function __construct( Chart $chart )
 	{
 		$this->chart    = $chart;

@@ -67,8 +67,8 @@ class Parser
 	{
 		$data	= [];
 		$parser = $this->createParser();
-		xml_set_element_handler( $parser, [$this, 'handleTagOpenForArray'], [$this, 'handleTagCloseForArray'] );
-		xml_set_character_data_handler( $parser, [$this, 'handleCDataForArray'] );
+		xml_set_element_handler( $parser, $this->handleTagOpenForArray(...), $this->handleTagCloseForArray(...) );
+		xml_set_character_data_handler( $parser, $this->handleCDataForArray(...) );
 		return $this->parse( $data, $parser, $xml );
 	}
 
@@ -83,8 +83,8 @@ class Parser
 	{
 		$data	= new Node( "root" );
 		$parser = $this->createParser();
-		xml_set_element_handler( $parser, [$this, 'handleTagOpenForObject'], [$this, 'handleTagCloseForObject'] );
-		xml_set_character_data_handler( $parser, [$this, 'handleCDataForObject'] );
+		xml_set_element_handler( $parser, $this->handleTagOpenForObject(...), $this->handleTagCloseForObject(...) );
+		xml_set_character_data_handler( $parser, $this->handleCDataForObject(...) );
 		$object = $this->parse( $data, $parser, $xml );
 		return $object->getChildByIndex( 0 );
 	}
@@ -96,7 +96,6 @@ class Parser
 	protected function createParser(): XMLParser
 	{
 		$parser		= xml_parser_create();
-		xml_set_object( $parser, $this );
 		foreach( $this->options as $key => $value )
 			xml_parser_set_option( $parser, $key, $value );
 		return $parser;
@@ -236,7 +235,6 @@ class Parser
 		$this->last = [&$data];
 		if( xml_parse( $parser, $xml ) !== 1 )
 			$this->handleError( $parser );
-		xml_parser_free( $parser );
 		return $data;
 	}
 }

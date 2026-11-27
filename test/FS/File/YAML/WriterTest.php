@@ -9,8 +9,8 @@ declare( strict_types = 1 );
 
 namespace CeusMedia\CommonTest\FS\File\YAML;
 
-use CeusMedia\Common\FS\File\JSON\Reader;
-use CeusMedia\Common\FS\File\JSON\Writer;
+use CeusMedia\Common\FS\File\YAML\Reader;
+use CeusMedia\Common\FS\File\YAML\Writer;
 use CeusMedia\CommonTest\BaseCase;
 
 /**
@@ -36,7 +36,12 @@ class WriterTest extends BaseCase
 		$this->fileName	= dirname( __FILE__ )."/writer.yaml";
 		$this->data		= array(
 			'test1',
-			'test2'
+			'test2',
+			'map'	=> array(
+				'key1'	=> 'value1',
+				'key2'	=> 2,
+				'list'	=> array( 'a', 'b' ),
+			),
 		);
 		@unlink( $this->fileName );
 	}
@@ -75,11 +80,10 @@ class WriterTest extends BaseCase
 	{
 		$writer	= new Writer( $this->fileName );
 
-		$assertion	= TRUE;
-		$creation	= is_int( $writer->write( $this->data ) );
-		self::assertEquals( $assertion, $creation );
+		$creation	= $writer->write( $this->data );
+		self::assertIsInt( $creation );
+		self::assertEquals( filesize( $this->fileName ), $creation );
 
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$assertion	= $this->data;
 		$creation	= Reader::load( $this->fileName );
 		self::assertEquals( $assertion, $creation );
@@ -92,11 +96,10 @@ class WriterTest extends BaseCase
 	 */
 	public function testSave()
 	{
-		$assertion	= TRUE;
-		$creation	= is_int( Writer::save( $this->fileName, $this->data ) );
-		self::assertEquals( $assertion, $creation );
+		$creation	= Writer::save( $this->fileName, $this->data );
+		self::assertIsInt( $creation );
+		self::assertEquals( filesize( $this->fileName ), $creation );
 
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$assertion	= $this->data;
 		$creation	= Reader::load( $this->fileName );
 		self::assertEquals( $assertion, $creation );

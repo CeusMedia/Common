@@ -43,18 +43,14 @@ use Exception;
  */
 class FileReader
 {
-	/**	@var		string		$fileName		URI of OPML File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		URI of OPML File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

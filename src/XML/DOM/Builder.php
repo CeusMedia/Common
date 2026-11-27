@@ -99,8 +99,7 @@ class Builder
 			}
 		}
 		else if( $tree->hasContent() ){
-			$text	= $tree->getContent();
-			$text	= $document->createTextNode( $text );
+			$text	= $document->createTextNode( $tree->getContent() ?? '' );
 			$root->appendChild( $text );
 		}
 	}

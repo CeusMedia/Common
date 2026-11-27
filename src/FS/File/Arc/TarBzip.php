@@ -52,6 +52,7 @@ class TarBzip extends Tar
 	 *	@throws		Exception
 	 *	@throws		RuntimeException
 	 */
+	#[\Override]
 	public function open( string $fileName ): bool
 	{
 		// If the tar file doesn't exist...
@@ -84,6 +85,7 @@ class TarBzip extends Tar
 	 *	@throws		Exception
 	 *	@throws		RuntimeException
 	 */
+	#[\Override]
 	public function save( ?string $fileName = NULL ): int
 	{
 		if( !$fileName ){

@@ -101,6 +101,10 @@ class Editor
 		return $this;
 	}
 
+	/**
+	 *	@phpstan-assert		!null	$this->sheet
+	 *	@throws		RuntimeException	if no CSS sheet is loaded, yet.
+	 */
 	protected function checkIsLoaded(): void
 	{
 		if( NULL === $this->sheet )
@@ -160,16 +164,20 @@ class Editor
 
 	/**
 	 *	Removes a rule property by rule selector and property key.
+	 *	Removes the whole rule if no property key is given.
 	 *	@access		public
 	 *	@param		string			$selector		Rule selector
-	 *	@param		string|NULL		$key			Property key
+	 *	@param		string|NULL		$key			Property key, NULL to remove whole rule
 	 *	@return		self
 	 *	@throws		RuntimeException	if no CSS sheet is loaded, yet.
 	 */
 	public function remove( string $selector, ?string $key = NULL ): self
 	{
 		$this->checkIsLoaded();
-		$this->sheet->remove( $selector, $key ) && $this->save();
+		if( NULL === $key )
+			$this->sheet->removeRuleBySelector( $selector ) && $this->save();
+		else
+			$this->sheet->remove( $selector, $key ) && $this->save();
 		return $this;
 	}
 
@@ -181,6 +189,7 @@ class Editor
 	 */
 	protected function save(): int
 	{
+		$this->checkIsLoaded();
 		if( !$this->fileName )
 			throw new RuntimeException( 'No CSS file set yet' );
 		return Writer::save( $this->fileName, $this->sheet );

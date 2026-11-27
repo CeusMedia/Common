@@ -51,9 +51,6 @@ use FilterIterator;
  */
 class Lister
 {
-	/**	@var		string		$path				Path to Folder */
-	protected string $path;
-
 	/**	@var		string|NULL	$pattern			Regular Expression to match with File Name */
 	protected ?string $pattern	= NULL;
 
@@ -72,9 +69,8 @@ class Lister
 	 *	@param		string		$path				Path to Folder
 	 *	@return		void
 	 */
-	public function __construct( string $path )
+	public function __construct( protected string $path )
 	{
-		$this->path	= $path;
 	}
 
 	/**

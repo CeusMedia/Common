@@ -32,6 +32,7 @@ namespace CeusMedia\Common\Alg;
 
 use CeusMedia\Common\FS\File\Reader as FileReader;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Finds not used variables within PHP methods or functions.
@@ -170,19 +171,19 @@ class UnusedVariableFinder
 		//  initial: no method found, yet
 		$open		= FALSE;
 		//  remove all slash-star-comments
-		$content	= preg_replace( "@/\*.*\*/@Us", "", $content );
+		$content	= self::replace( "@/\*.*\*/@Us", "", $content );
 //  remove all strings
 //		$content	= preg_replace( '@".*"@Us', "", $content );
 		//  remove all strings
-		$content	= preg_replace( "@'.*'@Us", "", $content );
+		$content	= self::replace( "@'.*'@Us", "", $content );
 		//  remove all hash-comments
-		$content	= preg_replace( "@#.+\n@U", "", $content );
+		$content	= self::replace( "@#.+\n@U", "", $content );
 		//  trailing white space
-		$content	= preg_replace( "@\s+\n@U", "\n", $content );
+		$content	= self::replace( "@\s+\n@U", "\n", $content );
 		//  remove double line breaks
-		$content	= preg_replace( "@\n\n@U", "\n", $content );
+		$content	= self::replace( "@\n\n@U", "\n", $content );
 		//  remove comment lines
-		$content	= preg_replace( "@//\s*[\w|\s]*\n@U", "\n", $content );
+		$content	= self::replace( "@//\s*[\w|\s]*\n@U", "\n", $content );
 		//  prepare empty matches array
 		$matches	= [];
 		//  initial: open bracket counter
@@ -200,7 +201,7 @@ class UnusedVariableFinder
 					//  prepare regular expression for method/function name and parameters
 					$regExp	= "@^.*function ([^(]+) ?\((.*)\).*$@i";
 					//  find method/function name and parameters
-					$name	= preg_replace( $regExp, "\\1@@\\2", $line );
+					$name	= self::replace( $regExp, "\\1@@\\2", $line );
 					//  split name and parameters
 					$parts	= explode( "@@", $name );
 					//  note found method/function
@@ -210,17 +211,17 @@ class UnusedVariableFinder
 					//  prepare empty method/function line list
 					$matches[$open]['lines']		= [];
 					//  remove all strings
-					$parts[1]	= preg_replace( '@\(.*\)@U', "", $parts[1] );
+					$parameters	= self::replace( '@\(.*\)@U', "", $parts[1] ?? '' );
 					//  parameters are defined
-					if( isset( $parts[1] ) && trim( $parts[1] ) ){
+					if( '' !== trim( $parameters ) ){
 						//  split parameters
-						$params	= explode( ",", $parts[1] );
+						$params	= explode( ",", $parameters );
 						//  iterate parameters
 						foreach( $params as $param ){
 							//  prepare regular expression for parameter name
 							$regExp		= '@^(\S+ )?&?\$(.+)(\s?=\s?.*)?$@Ui';
 							//  get clean parameter name
-							$param		= preg_replace( $regExp, "\\2", trim( $param ) );
+							$param		= self::replace( $regExp, "\\2", trim( $param ) );
 							//  note parameter in method variable list
 							$matches[$open]['variables'][$param]	= 0;
 						}
@@ -275,5 +276,21 @@ class UnusedVariableFinder
 		$code	= FileReader::load( $fileName );
 		$this->readCode( $code );
 		return $this;
+	}
+
+	/**
+	 *	Replaces by regular expression and fails if replacement failed.
+	 *	@access		private
+	 *	@static
+	 *	@param		string		$pattern		Regular expression
+	 *	@param		string		$replacement	Replacement
+	 *	@param		string		$subject		String to replace in
+	 *	@return		string
+	 *	@throws		RuntimeException			if regular expression replacement failed
+	 */
+	private static function replace( string $pattern, string $replacement, string $subject ): string
+	{
+		return preg_replace( $pattern, $replacement, $subject )
+			?? throw new RuntimeException( 'Parsing code failed: '.preg_last_error_msg() );
 	}
 }

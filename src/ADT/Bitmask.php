@@ -71,6 +71,7 @@ class Bitmask implements \Stringable
 	 *	Implements Stringable interface.
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return (string) $this->get();
@@ -134,11 +135,10 @@ class Bitmask implements \Stringable
 	 *	@param		self|int		$bits
 	 *	@return		static
 	 */
+	#[\NoDiscard( 'Bitmask is not modified, a new one is returned' )]
 	public function with( self|int $bits ): static
 	{
-		$mask	= clone $this;
-		$mask->add( is_object( $bits ) ? $bits->get() : $bits );
-		return $mask;
+		return clone( $this, ['bits' => $this->bits | ( is_object( $bits ) ? $bits->get() : $bits )] );
 	}
 
 	/**
@@ -146,10 +146,9 @@ class Bitmask implements \Stringable
 	 *	@param		self|int		$bits
 	 *	@return		static
 	 */
+	#[\NoDiscard( 'Bitmask is not modified, a new one is returned' )]
 	public function without( self|int $bits ): static
 	{
-		$mask	= clone $this;
-		$mask->remove( $bits );
-		return $mask;
+		return clone( $this, ['bits' => $this->bits & ~( is_object( $bits ) ? $bits->get() : $bits )] );
 	}
 }

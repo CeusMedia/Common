@@ -91,7 +91,7 @@ class XMPP extends XMLStream
 	 * @param boolean $printlog
 	 * @param integer|NULL $loglevel
 	 */
-	public function __construct(string $host, int $port, string $user, string $password, string $resource, ?string $server = null, bool $printlog = false, ?int $loglevel = null)
+	public function __construct(string $host, int $port, string $user, #[\SensitiveParameter] string $password, string $resource, ?string $server = null, bool $printlog = false, ?int $loglevel = null)
 	{
 		parent::__construct($host, $port, $printlog, $loglevel);
 
@@ -149,7 +149,7 @@ class XMPP extends XMLStream
 
 		$to	  = htmlspecialchars($to);
 		$body	= htmlspecialchars($body);
-		$subject = htmlspecialchars($subject);
+		$subject = htmlspecialchars($subject ?? '');
 
 		$out = "<message from=\"{$this->fulljid}\" to=\"$to\" type='$type'>";
 		if($subject) $out .= "<subject>$subject</subject>";
@@ -170,8 +170,8 @@ class XMPP extends XMLStream
 	public function presence(?string $status = null, string $show = 'available', ?string $to = null, string $type='available', int $priority=0): void
 	{
 		if($type == 'available') $type = '';
-		$to	 = htmlspecialchars($to);
-		$status = htmlspecialchars($status);
+		$to	 = htmlspecialchars($to ?? '');
+		$status = htmlspecialchars($status ?? '');
 		if($show == 'unavailable') $type = 'unavailable';
 
 		$out = "<presence";
@@ -292,8 +292,12 @@ class XMPP extends XMLStream
 	protected function resource_bind_handler(XMLObj $xml): void
 	{
 		if($xml->attrs['type'] == 'result') {
-			$this->log->log("Bound to " . $xml->sub('bind')->sub('jid')->data);
-			$this->fulljid = $xml->sub('bind')->sub('jid')->data;
+			$jidxml = $xml->sub('bind')?->sub('jid');
+			if($jidxml === null) {
+				throw new Exception('Resource binding failed: no JID received.');
+			}
+			$this->log->log("Bound to " . $jidxml->data);
+			$this->fulljid = $jidxml->data;
 			$jidarray = explode('/',$this->fulljid);
 			$this->jid = $jidarray[0];
 		}
@@ -321,7 +325,7 @@ class XMPP extends XMLStream
 		$status = "result";
 		$contacts = [];
 		$xmlroster = $xml->sub('query');
-		foreach($xmlroster->subs as $item) {
+		foreach($xmlroster->subs ?? [] as $item) {
 			$groups = [];
 			if ($item->name == 'item') {
 				$jid = $item->attrs['jid']; //REQUIRED
@@ -364,6 +368,9 @@ class XMPP extends XMLStream
 	protected function tls_proceed_handler(XMLObj $xml): void
 	{
 		$this->log->log("Starting TLS encryption");
+		if(!$this->socket) {
+			throw new Exception('Cannot start TLS encryption: not connected.');
+		}
 		stream_socket_enable_crypto($this->socket, true, STREAM_CRYPTO_METHOD_SSLv23_CLIENT);
 		$this->reset();
 	}
@@ -391,7 +398,7 @@ class XMPP extends XMLStream
 		$vcard_array = [];
 		$vcard = $xml->sub('vcard');
 		// go through all of the sub elements and add them to the vcard array
-		foreach ($vcard->subs as $sub) {
+		foreach ($vcard->subs ?? [] as $sub) {
 			if ($sub->subs) {
 				$vcard_array[$sub->name] = [];
 				foreach ($sub->subs as $sub_child) {

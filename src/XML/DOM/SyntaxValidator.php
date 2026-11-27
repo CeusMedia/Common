@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\XML\DOM;
 
 use DOMDocument;
+use RuntimeException;
 
 /**
  *	Validator for XML Syntax.
@@ -55,9 +56,12 @@ class SyntaxValidator
 	 *	Returns DOM Document Object of XML Document if Syntax is valid.
 	 *	@access		public
 	 *	@return		DOMDocument
+	 *	@throws		RuntimeException	if no XML has been validated, yet
 	 */
 	public function & getDocument(): DOMDocument
 	{
+		if( NULL === $this->document )
+			throw new RuntimeException( 'No XML has been validated, yet' );
 		return $this->document;
 	}
 

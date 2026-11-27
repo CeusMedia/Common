@@ -194,7 +194,7 @@ class Predicates
 			$date	= strtotime( $string );
 			return (bool) $date;
 		}
-		catch( Exception $e ){
+		catch( Exception ){
 			return FALSE;
 		}
 	}

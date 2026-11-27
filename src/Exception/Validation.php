@@ -56,25 +56,18 @@ class Validation extends Runtime
 	use RenderableTrait;
 	use SerializableTrait;
 
-	/**	@var		array		$errors			List of Validation Errors */
-	protected array $errors		= [];
-
-	/**	@var		string		$form			Name Form in Validation File */
-	protected string $form		= '';
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string			$message		Error Message
 	 *	@param		array			$errors			List of Validation Errors
 	 *	@param		Throwable|NULL	$previous		Previous exception
+	 *	@param		string			$form			Name of Form in Validation File
 	 *	@return		void
 	 */
-	public function __construct( string $message, int $code = 0, ?Throwable $previous = null, array $errors = [], string $form = '' )
+	public function __construct( string $message, int $code = 0, ?Throwable $previous = null, protected array $errors = [], protected string $form = '' )
 	{
 		parent::__construct( $message, $code, $previous );
-		$this->errors	= $errors;
-		$this->form		= $form;
 	}
 
 	/**

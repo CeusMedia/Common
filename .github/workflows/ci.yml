@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: ['1.2.x', 'master']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  #  Development dependencies (ceus-media/database, cache, php-parser, doc-creator)
+  #  still require ceus-media/common 1.1.*, see doc/Manual/guide/development.md.
+  COMPOSER_ROOT_VERSION: 1.1.x-dev
+  #  Image tests need gd, archive tests bz2 and zip, PDF tests imagick (skipped if missing).
+  PHP_EXTENSIONS: bz2, curl, dom, exif, fileinfo, ftp, gd, iconv, imagick, json, pcntl, posix, simplexml, sockets, xml, xsl, zip, zlib
+
+jobs:
+  analyse:
+    name: Lint, PHPStan, Rector
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
+
+      - name: Lint
+        run: vendor/bin/parallel-lint src test tool -j 4
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --configuration=tool/config/phpstan.neon --memory-limit=1G --no-progress --error-format=github
+
+      - name: Rector (dry run)
+        run: vendor/bin/rector process --config=tool/config/rector.php --dry-run --no-progress-bar
+
+  test:
+    name: PHPUnit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+          #  include arguments in stack traces, so SensitiveParameterTest can check them
+          ini-values: zend.exception_ignore_args=Off, date.timezone=UTC
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit --configuration tool/config/phpunit10.xml --testsuite units --no-coverage --no-logging --display-skipped
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tool/docs/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          composer update --no-interaction --no-progress --prefer-dist --ignore-platform-reqs
+          pip install -r tool/docs/requirements.txt
+
+      - name: Generate API reference
+        run: php tool/docs/generate-api.php
+
+      - name: Build documentation (strict)
+        run: tool/docs/docs.sh build

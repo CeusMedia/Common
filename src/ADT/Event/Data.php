@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\ADT\Event;
 
+use LogicException;
+
 /**
  *	Data class for triggered events.
  *	@category		Library
@@ -50,9 +52,6 @@ class Data
 	/**	@var	mixed|NULL		$data			Data bound on event */
 	public mixed $data			= NULL;
 
-	/**	@var	Handler			$handler		Reference to event handler instance */
-	protected Handler $handler;
-
 	/**	@var	string|NULL		$key			Name bound event, e.g. "start.my"  */
 	public ?string $key			= NULL;
 
@@ -65,18 +64,20 @@ class Data
 	 *	@param		Handler		$handler		Event handler instance
 	 *	@return		void
 	 */
-	public function __construct( Handler $handler )
+	public function __construct( protected Handler $handler )
 	{
-		$this->handler	= $handler;
 	}
 
 	/**
 	 *	Stop propagation of this event.
 	 *	@access		public
 	 *	@return		void
+	 *	@throws		LogicException		if event has not been triggered yet
 	 */
 	public function stop(): void
 	{
+		if( NULL === $this->trigger )
+			throw new LogicException( 'Cannot stop event: no trigger set' );
 		$this->handler->stopEvent( $this->trigger );
 	}
 }

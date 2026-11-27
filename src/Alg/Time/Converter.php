@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\Alg\Time;
 
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Converting Unix Timestamps to Human Time in different formats and backwards.
@@ -144,6 +145,8 @@ class Converter
 	 *	@param		string	$string			Human time
 	 *	@param		string	$format			Format of human time (date|monthdate|datetime)
 	 *	@return		int
+	 *	@throws		InvalidArgumentException	if given string does not match format
+	 *	@throws		RuntimeException			if timestamp could not be calculated
 	 *	@todo		finish Implementation
 	 */
 	public static function convertToTimestamp( string $string, string $format )
@@ -222,6 +225,8 @@ class Converter
  			);
 			}
 		}
+		if( FALSE === $timestamp )
+			throw new RuntimeException( 'Calculating timestamp of "'.$string.'" failed' );
 		return $timestamp;
 	}
 }

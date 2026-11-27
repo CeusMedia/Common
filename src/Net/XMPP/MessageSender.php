@@ -105,7 +105,7 @@ class MessageSender
 	 *	@return		void
 	 *	@throws		XMPPHP\Exception
 	 */
-	public function connect( JID $sender, string $password ): void
+	public function connect( JID $sender, #[\SensitiveParameter] string $password ): void
 	{
 		$this->xmpp		= new XMPP(
 			$sender->getDomain(),

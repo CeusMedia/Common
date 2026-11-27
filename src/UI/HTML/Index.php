@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\UI\HTML;
 
+use RuntimeException;
+
 /**
  *	Generates HTML of an index structure, parsed headings within HTML or given by OPML (or [several] tree structures and objects).
  *
@@ -75,6 +77,8 @@ class Index
 		preg_match_all( "/<h".$level.">(.+)<\/h".$level.">/U", $content, $headings );
 		//  split HTML into blocks
 		$parts	= preg_split( "/<h".$level.">.+<\/h".$level.">/U", $content );
+		if( FALSE === $parts )
+			throw new RuntimeException( 'Splitting HTML by headings of level '.$level.' failed: '.preg_last_error_msg() );
 		//  ignore block above first heading
 		array_shift( $parts );
 		//  iterate blocks

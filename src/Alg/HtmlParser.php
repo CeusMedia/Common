@@ -30,29 +30,33 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Alg;
 
-use DOMDocument;
-use DOMElement;
-use DomXPath;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Dom\XPath;
+use DOMException;
 use InvalidArgumentException;
 use RuntimeException;
 
 /**
  *	Parser for HTML Documents.
+ *	Uses the HTML5 parser of PHP (Dom\HTMLDocument), which reads HTML like browsers do.
  *	@category		Library
  *	@package		CeusMedia_Common_Alg
  *	@author			Christian Würker <christian.wuerker@ceusmedia.de>
  *	@copyright		2007-2026 Christian Würker
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
- *	@todo			implement getErrors() and hide $errors;
  */
 class HtmlParser
 {
-	/** @var		string|NULL		$errors				DOM Document from HTML */
-	public ?string $errors			= NULL;
+	/**	@var		string		Namespace prefix for HTML elements in XPath queries, e.g. //html:a */
+	public const string XPATH_PREFIX	= 'html';
 
-	/** @var		DOMDocument		$document			DOM Document from HTML */
-	protected DOMDocument $document;
+	/**	@var		string|NULL		$errors				Parse errors of last parsed HTML, one per line */
+	public protected(set) ?string $errors			= NULL;
+
+	/**	@var		HTMLDocument	$document			DOM Document from HTML */
+	protected HTMLDocument $document;
 
 	/**
 	 *	Constructor.
@@ -61,21 +65,20 @@ class HtmlParser
 	 */
 	public function __construct()
 	{
-#		DOMDocument::setIdAttribute( 'id', TRUE );
-		$this->document = new DOMDocument();
+		$this->document	= HTMLDocument::createEmpty();
 	}
 
 	/**
-	 *	Returns List of Attributes from a DOM Element.
+	 *	Returns Map of Attributes of a DOM Element.
 	 *	@access		public
-	 *	@param		DOMElement		$element			DOM Element
-	 *	@return		array
+	 *	@param		Element			$element			DOM Element
+	 *	@return		array<string,string>
 	 */
-	public function getAttributesFromElement( DOMElement $element ): array
+	public function getAttributesFromElement( Element $element ): array
 	{
 		$list	= [];
-		foreach( $element->attributes as $key => $value )
-			$list[$key]	= $value->textContent;
+		foreach( $element->attributes as $attribute )
+			$list[$attribute->name]	= $attribute->value;
 		return $list;
 	}
 
@@ -101,9 +104,9 @@ class HtmlParser
 	/**
 	 *	Returns current DOM Document.
 	 *	@access		public
-	 *	@return		DOMDocument
+	 *	@return		HTMLDocument
 	 */
-	public function getDocument(): DOMDocument
+	public function getDocument(): HTMLDocument
 	{
 		return $this->document;
 	}
@@ -117,18 +120,11 @@ class HtmlParser
 	 */
 	public function getFavoriteIcon( bool $throwException = TRUE ): string
 	{
-		$values	= [
-			'apple-touch-icon',
-			'APPLE-TOUCH-ICON',
-			'shortcut icon',
-			'SHORTCUT ICON',
-			'icon',
-			'ICON',
-		];
-		foreach( $values as $value ){
+		//  values of attribute rel are compared case-insensitively
+		foreach( ['apple-touch-icon', 'shortcut icon', 'icon'] as $value ){
 			$tags	= $this->getTags( 'link', 'rel', $value );
 			if( count( $tags ) )
-				return $tags[0]->getAttribute( 'href' );
+				return $tags[0]->getAttribute( 'href' ) ?? '';
 		}
 		if( $throwException )
 			throw new RuntimeException( 'No Favorite Icon Link Tag found.' );
@@ -138,33 +134,34 @@ class HtmlParser
 	/**
 	 *	Returns List of JavaScript Blocks.
 	 *	@access		public
-	 *	@return		array
+	 *	@return		array<string>
 	 */
 	public function getJavaScripts(): array
 	{
 		$list	= [];
-		$query	= "//script[not(@src)]";
-		$tags	= $this->getTagsByXPath( $query );
-		foreach( $tags as $tag )
-			$list[]	= $tag->textContent;
+		foreach( $this->getTagsBySelector( 'script:not([src])' ) as $tag )
+			$list[]	= $tag->textContent ?? '';
 		return $list;
 	}
 
 	/**
-	 *	Returns List of CSS Style Sheet URLs.
+	 *	Returns List of JavaScript URLs.
 	 *	@access		public
-	 *	@return		array
+	 *	@return		array<string>
 	 */
 	public function getJavaScriptUrls(): array
 	{
-		return $this->getTagsByXPath( "//script/@src" );
+		$list	= [];
+		foreach( $this->getTagsBySelector( 'script[src]' ) as $tag )
+			$list[]	= $tag->getAttribute( 'src' ) ?? '';
+		return $list;
 	}
 
 	/**
 	 *	Returns List of Keywords or throws Exception.
 	 *	@access		public
 	 *	@param		bool			$throwException		Flag: throw Exception if not found, otherwise return empty String
-	 *	@return		array
+	 *	@return		array<string>
 	 *	@throws		RuntimeException
 	 */
 	public function getKeywords( bool $throwException = TRUE ): array
@@ -179,7 +176,7 @@ class HtmlParser
 			return $list;
 		}
 		if( $throwException )
-			throw new RuntimeException( 'No Favorite Icon Link Tag found.' );
+			throw new RuntimeException( 'No Keywords Meta Tag set.' );
 		return $list;
 	}
 
@@ -203,18 +200,18 @@ class HtmlParser
 	/**
 	 *	Returns Array of set Meta Tags.
 	 *	@access		public
-	 *	@return		array
+	 *	@param		bool			$lowerCaseKeys		Flag: convert names to lower case
+	 *	@return		array<string,string>
 	 */
 	public function getMetaTags( bool $lowerCaseKeys = FALSE ): array
 	{
 		$list	= [];
-		$tags	= $this->document->getElementsByTagName( "meta" );
-		foreach( $tags as $tag ){
+		foreach( $this->document->getElementsByTagName( "meta" ) as $tag ){
 			if( !$tag->hasAttribute( 'content' ) )
 				continue;
-			$content	= $tag->getAttribute( 'content' );
+			$content	= $tag->getAttribute( 'content' ) ?? '';
 			$key		= $tag->hasAttribute( 'name' ) ? "name" : "http-equiv";
-			$name		= $tag->getAttribute( $key );
+			$name		= $tag->getAttribute( $key ) ?? '';
 			if( $lowerCaseKeys )
 				$name	= strtolower( $name );
 			$list[$name]	= trim( $content );
@@ -225,39 +222,42 @@ class HtmlParser
 	/**
 	 *	Returns List of Style Definition Blocks.
 	 *	@access		public
-	 *	@return		array
+	 *	@return		array<string>
 	 */
 	public function getStyles(): array
 	{
 		$list	= [];
-		$tags	= $this->getTagsByXPath( "//style" );
-		foreach( $tags as $tag )
-			$list[]	= $tag->textContent;
+		foreach( $this->getTagsBySelector( 'style' ) as $tag )
+			$list[]	= $tag->textContent ?? '';
 		return $list;
 	}
 
 	/**
 	 *	Returns List of CSS Style Sheet URLs.
 	 *	@access		public
-	 *	@return		array
+	 *	@return		array<string>
 	 */
 	public function getStyleSheetUrls(): array
 	{
-		return $this->getTagsByXPath( "//link[@rel='stylesheet']/@href" );
+		$list	= [];
+		foreach( $this->getTagsBySelector( 'link[rel="stylesheet"][href]' ) as $tag )
+			$list[]	= $tag->getAttribute( 'href' ) ?? '';
+		return $list;
 	}
 
 	/**
 	 *	Returns HTML Tag by its ID or throws Exception.
 	 *	@access		public
 	 *	@param		string			$id					ID of Tag to return
-	 *	@param		bool			$throwException		Flag: throw Exception if not found, otherwise return empty String
-	 *	@return		DOMElement|NULL
+	 *	@param		bool			$throwException		Flag: throw Exception if not found, otherwise return NULL
+	 *	@return		Element|NULL
+	 *	@throws		RuntimeException
 	 */
-	public function getTagById( string $id, bool $throwException = TRUE ): ?DOMElement
+	public function getTagById( string $id, bool $throwException = TRUE ): ?Element
 	{
-		$tags	= $this->getTagsByXPath( "//*[@id = '$id']" );
-		if( $tags )
-			return $tags[0];
+		$tag	= $this->document->getElementById( $id );
+		if( NULL !== $tag )
+			return $tag;
 		if( $throwException )
 			throw new RuntimeException( 'No Tag with ID "'.$id.'" found.' );
 		return NULL;
@@ -270,26 +270,36 @@ class HtmlParser
 	 *	@param		string|NULL		$attributeKey		Attribute Key
 	 *	@param		string|NULL		$attributeValue		Attribute Value
 	 *	@param		string			$attributeOperator	Attribute Operator (=|!=)
-	 *	@return		array
-	 *	@throws		InvalidArgumentException
+	 *	@return		array<Element>
+	 *	@throws		InvalidArgumentException	if tag name, attribute key or operator is invalid
 	 */
 	public function getTags( ?string $tagName = NULL, ?string $attributeKey = NULL, ?string $attributeValue = NULL, string $attributeOperator = "=" ): array
 	{
-		$query	= $tagName ? "//".$tagName : "//*";
+		$selector	= $tagName ?: '*';
+		if( !preg_match( '/^(\*|[a-z][a-z0-9-]*)$/i', $selector ) )
+			throw new InvalidArgumentException( 'Invalid tag name "'.$selector.'"' );
 		if( $attributeKey ){
-			$attributeValue	= $attributeValue ? $attributeOperator."'".addslashes( $attributeValue )."'" : "";
-			$query	.= "[@".$attributeKey.$attributeValue."]";
+			if( !preg_match( '/^[a-z_:][a-z0-9_:.-]*$/i', $attributeKey ) )
+				throw new InvalidArgumentException( 'Invalid attribute key "'.$attributeKey.'"' );
+			if( !in_array( $attributeOperator, ['=', '!='], TRUE ) )
+				throw new InvalidArgumentException( 'Invalid attribute operator "'.$attributeOperator.'"' );
+			$selector	.= '['.$attributeKey.']';
+			if( NULL !== $attributeValue && '' !== $attributeValue ){
+				$value		= '"'.addcslashes( $attributeValue, '"\\' ).'"';
+				$condition	= '['.$attributeKey.'='.$value.']';
+				$selector	.= '=' === $attributeOperator ? $condition : ':not('.$condition.')';
+			}
 		}
-		return $this->getTagsByXPath( $query );
+		return $this->getTagsBySelector( $selector );
 	}
 
 	/**
-	 *	Returns List of HTML Tags by Node Name.
+	 *	Returns List of HTML Tags by Attribute.
 	 *	@access		public
 	 *	@param		string			$key				Attribute Key
 	 *	@param		string|NULL		$value				Attribute Value
 	 *	@param		string			$operator			Attribute Operator (=|!=)
-	 *	@return		array
+	 *	@return		array<Element>
 	 */
 	public function getTagsByAttribute( string $key, ?string $value = NULL, string $operator = "=" ): array
 	{
@@ -297,46 +307,63 @@ class HtmlParser
 	}
 
 	/**
+	 *	Returns List of HTML Tags matching a CSS Selector, e.g. "nav a[href]".
+	 *	@access		public
+	 *	@param		string			$selector			CSS Selector
+	 *	@return		array<Element>
+	 *	@throws		InvalidArgumentException	if selector is invalid
+	 */
+	public function getTagsBySelector( string $selector ): array
+	{
+		try{
+			$list	= [];
+			foreach( $this->document->querySelectorAll( $selector ) as $node )
+				$list[]	= $node;
+			return $list;
+		}
+		catch( DOMException $e ){
+			throw new InvalidArgumentException( 'Invalid selector "'.$selector.'": '.$e->getMessage(), 0, $e );
+		}
+	}
+
+	/**
 	 *	Returns List of HTML Tags by Tag Name.
 	 *	@access		public
 	 *	@param		string			$tagName			Tag Name of Tags to return
-	 *	@return		array
+	 *	@return		array<Element>
 	 */
 	public function getTagsByTagName( string $tagName ): array
 	{
 		$list	= [];
-		$nodes	= $this->document->getElementsByTagName( $tagName );
-		foreach( $nodes as $node )
+		foreach( $this->document->getElementsByTagName( $tagName ) as $node )
 			$list[]	= $node;
 		return $list;
 	}
 
 	/**
-	 *	Returns List of HTML Tags by Node Name.
+	 *	Returns List of Nodes found by an XPath Query.
+	 *	HTML elements are in the HTML namespace and need the prefix "html:", e.g. "//html:a[@href]".
+	 *	Queries selecting attributes (ending with /@name) return their values.
 	 *	@access		public
 	 *	@param		string			$query				XPath Query
 	 *	@return		array
+	 *	@throws		InvalidArgumentException	if query is invalid
 	 */
 	public function getTagsByXPath( string $query ): array
 	{
-		$list	= [];
-		$xpath	= new DomXPath( $this->document );
-		$nodes	= $xpath->query( $query );
-		if( FALSE === $nodes )
-			return $list;
-		foreach( $nodes as $node ){
-			if( preg_match( "#/@[a-z]+$#i", $query ) ){
-				if( $node instanceof \DOMText )
-					$value	= $node->data;
-				else if( $node instanceof \DOMElement )
-					$value	= $node->textContent;
-				else
-					$value	= $node->textContent;
-			}
-			else
-				$value	= $node;
-			$list[]	= $value;
+		$xpath	= new XPath( $this->document );
+		$xpath->registerNamespace( self::XPATH_PREFIX, 'http://www.w3.org/1999/xhtml' );
+		try{
+			//  invalid expressions raise a warning before the error
+			$nodes	= @$xpath->query( $query );
 		}
+		catch( DOMException|\Error $e ){
+			throw new InvalidArgumentException( 'Invalid XPath query "'.$query.'": '.$e->getMessage(), 0, $e );
+		}
+		$list	= [];
+		$attributeQuery	= 1 === preg_match( "#/@[a-z_:][a-z0-9_:.-]*$#i", $query );
+		foreach( $nodes as $node )
+			$list[]	= $attributeQuery ? $node->textContent : $node;
 		return $list;
 	}
 
@@ -349,9 +376,9 @@ class HtmlParser
 	 */
 	public function getTitle( bool $throwException = TRUE ): string
 	{
-		$nodes	= $this->document->getElementsByTagName( "title" );
-		if( $nodes->length )
-			return $nodes->item(0)->textContent;
+		$title	= $this->document->querySelector( 'title' );
+		if( NULL !== $title )
+			return $title->textContent ?? '';
 		$tags	= $this->getMetaTags( TRUE );
 		if( isset( $tags['dc.title'] ) )
 			return $tags['dc.title'];
@@ -368,26 +395,26 @@ class HtmlParser
 	 */
 	public function hasTagById( string $id ): bool
 	{
-		$xpath	= new DomXPath( $this->document );
-		$query	= "//*[@id = '$id']";
-		$nodes	= $xpath->query( $query );
-		return FALSE !== $nodes && 0 !== $nodes->length;
+		return NULL !== $this->document->getElementById( $id );
 	}
 
 	/**
-	 *	Creates DOM Document and reads HTML String.
+	 *	Creates DOM Document by parsing an HTML String like browsers do (HTML5).
+	 *	Without character set given by a meta tag, UTF-8 is assumed.
+	 *	Parse errors are collected in $errors.
 	 *	@access		public
 	 *	@param		string			$string				HTML String
 	 *	@return		self
 	 */
 	public function parseHtml( string $string ): self
 	{
-		$this->document = new DOMDocument();
-		ob_start();
-		$this->document->loadHTML( $string );
-		$content	= ob_get_clean();
-		if( $content )
-			$this->errors	= $content;
+		$useErrors	= libxml_use_internal_errors( TRUE );
+		libxml_clear_errors();
+		$this->document	= HTMLDocument::createFromString( $string );
+		$messages	= array_map( static fn( \LibXMLError $error ): string => trim( $error->message ), libxml_get_errors() );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $useErrors );
+		$this->errors	= [] !== $messages ? implode( PHP_EOL, $messages ) : NULL;
 		return $this;
 	}
 

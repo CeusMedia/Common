@@ -36,6 +36,8 @@ use CeusMedia\Common\Alg\Randomizer;
 use CeusMedia\Common\FS\File\Writer as FileWriter;
 
 use InvalidArgumentException;
+use Random\IntervalBoundary;
+use Random\Randomizer as NativeRandomizer;
 use RuntimeException;
 
 /**
@@ -92,8 +94,10 @@ class Captcha
 	/**	@var		array		$background		List of RGB Values of Background */
 	public array $background	= [255, 255, 255];
 
-	/**	@var		int			$quality		Quality of JPEG Image in % */
-	public int $quality			= 90;
+	/**	@var		int			$quality		Quality of JPEG Image in % (0-100) */
+	public int $quality			= 90 {
+		set => max( 0, min( 100, $value ) );
+	}
 
 	/**
 	 *	Generates CAPTCHA image file and returns generated and used CAPTCHA word.
@@ -125,17 +129,23 @@ class Captcha
 			throw new InvalidArgumentException( 'Text Color must be an Array of 3 decimal Values.' );
 		if( count( $this->background ) !== 3 )
 			throw new InvalidArgumentException( 'Background Color must be an Array of 3 decimal Values.' );
+		if( $this->width < 1 || $this->height < 1 )
+			throw new InvalidArgumentException( 'Width and Height must be at least 1.' );
 
 		$image		= imagecreate( $this->width, $this->height );
+		//  first allocated color of palette image is used as background
 		$backColor	= imagecolorallocate( $image, $this->background[0], $this->background[1], $this->background[2] );
 		$frontColor	= imagecolorallocate( $image, $this->textColor[0], $this->textColor[1], $this->textColor[2] );
+		if( FALSE === $backColor || FALSE === $frontColor )
+			throw new RuntimeException( 'Allocating colors failed' );
 
+		$randomizer	= new NativeRandomizer();
 		for( $i=0; $i<strlen( $word ); $i++ ){
 			//  --  ANGLE  --  //
 			$angle	= 0;
 			if( $this->angle ){
 				//  randomize Float between -1 and 1
-				$rand	= 2 * rand() / getrandmax() - 1;
+				$rand	= $randomizer->getFloat( -1, 1, IntervalBoundary::ClosedClosed );
 				//  calculate rounded Angle
 				$angle	= round( $rand * $this->angle);
 			}
@@ -144,7 +154,7 @@ class Captcha
 			$offset	= 0;
 			if( $this->offsetX ){
 				//  randomize Float between -1 and 1
-				$rand	= 2 * rand() / getrandmax() - 1;
+				$rand	= $randomizer->getFloat( -1, 1, IntervalBoundary::ClosedClosed );
 				//  calculate rounded Offset
 				$offset	= (int) round( $rand * $this->offsetX );
 			}
@@ -154,7 +164,7 @@ class Captcha
 			$offset	= 0;
 			if( $this->offsetY ){
 				//  randomize Float between -1 and 1
-				$rand	= 2 * rand() / getrandmax() - 1;
+				$rand	= $randomizer->getFloat( -1, 1, IntervalBoundary::ClosedClosed );
 				//  calculate rounded Offset
 				$offset	= (int) round( $rand * $this->offsetY );
 			}

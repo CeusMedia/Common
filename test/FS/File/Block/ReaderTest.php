@@ -12,8 +12,10 @@ declare( strict_types = 1 );
 
 namespace CeusMedia\CommonTest\FS\File\Block;
 
+use CeusMedia\Common\Exception\FileNotExisting;
 use CeusMedia\Common\FS\File\Block\Reader;
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\FS\TempFolderTrait;
 
 /**
  *	TestUnit of FS_File_Block_Reader.
@@ -22,6 +24,14 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class ReaderTest extends BaseCase
 {
+	use TempFolderTrait;
+
+	/**	@var	string		$fileName		File Name of Test File */
+	protected string $fileName;
+
+	/**	@var	string		$content		Content of Test File */
+	protected string $content	= "ignored line before first block\n[first]\nline 1\n\n  line 2  \n\n[second]\nline 3\n[1invalid]\n[empty]\n[first]\nline 4\n";
+
 	/**
 	 *	Setup for every Test.
 	 *	@access		public
@@ -29,6 +39,8 @@ class ReaderTest extends BaseCase
 	 */
 	public function setUp(): void
 	{
+		$this->fileName	= $this->createTempFolder().'blocks.txt';
+		file_put_contents( $this->fileName, $this->content );
 	}
 
 	/**
@@ -38,6 +50,7 @@ class ReaderTest extends BaseCase
 	 */
 	public function tearDown(): void
 	{
+		$this->removeTempFolder();
 	}
 
 	/**
@@ -47,10 +60,21 @@ class ReaderTest extends BaseCase
 	 */
 	public function test__construct()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::__construct();
-		self::assertEquals( $assertion, $creation );
+		$reader		= new Reader( $this->fileName );
+		//  file is read on construction
+		unlink( $this->fileName );
+		self::assertSame( ['first', 'second', 'empty'], $reader->getBlockNames() );
+	}
+
+	/**
+	 *	Tests Exception of Method '__construct'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function test__constructException()
+	{
+		$this->expectException( FileNotExisting::class );
+		new Reader( $this->tempPath.'not_existing.txt' );
 	}
 
 	/**
@@ -60,10 +84,12 @@ class ReaderTest extends BaseCase
 	 */
 	public function testGetBlockNames()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getBlockNames();
-		self::assertEquals( $assertion, $creation );
+		$reader		= new Reader( $this->fileName );
+		self::assertSame( ['first', 'second', 'empty'], $reader->getBlockNames() );
+
+		file_put_contents( $this->fileName, "no blocks\n" );
+		$reader		= new Reader( $this->fileName );
+		self::assertSame( [], $reader->getBlockNames() );
 	}
 
 	/**
@@ -90,10 +116,13 @@ class ReaderTest extends BaseCase
 	 */
 	public function testHasBlock()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::hasBlock();
-		self::assertEquals( $assertion, $creation );
+		$reader		= new Reader( $this->fileName );
+		self::assertTrue( $reader->hasBlock( 'first' ) );
+		self::assertTrue( $reader->hasBlock( 'second' ) );
+		self::assertTrue( $reader->hasBlock( 'empty' ) );
+		self::assertFalse( $reader->hasBlock( '1invalid' ) );
+		self::assertFalse( $reader->hasBlock( 'not_existing' ) );
+		self::assertFalse( $reader->hasBlock( 'First' ) );
 	}
 
 	/**
@@ -103,9 +132,12 @@ class ReaderTest extends BaseCase
 	 */
 	public function testGetBlocks()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getBlocks();
-		self::assertEquals( $assertion, $creation );
+		$reader		= new Reader( $this->fileName );
+		$assertion	= [
+			'first'		=> "line 1\nline 2\nline 4",
+			'second'	=> "line 3\n[1invalid]",
+			'empty'		=> '',
+		];
+		self::assertSame( $assertion, $reader->getBlocks() );
 	}
 }

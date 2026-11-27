@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\FS\File;
 
 use CeusMedia\Common\ADT\Collection\Dictionary;
+use RuntimeException;
 
 /**
  *	...
@@ -27,9 +28,6 @@ use CeusMedia\Common\ADT\Collection\Dictionary;
  */
 class INI
 {
-	protected string $fileName;
-	protected int $mode;
-
 	/**	@var	Dictionary|NULL			$sections		... */
 	protected ?Dictionary $sections		= NULL;
 
@@ -47,11 +45,9 @@ class INI
 	 *	@param		integer		$mode			UNIX rights for chmod() as octal integer (starting with 0), default: 0640
 	 *	@return		void
 	 */
-	public function __construct( string $fileName, bool $useSections = FALSE, int $mode = 0640 )
+	public function __construct( protected string $fileName, bool $useSections = FALSE, protected int $mode = 0640 )
 	{
-		$this->fileName	= $fileName;
-		$this->mode		= $mode;
-		if( file_exists( $fileName ) )
+		if( file_exists( $this->fileName ) )
 			$this->read( $useSections );
 	}
 
@@ -88,23 +84,28 @@ class INI
 		return FALSE;
 	}
 
+	/**
+	 *	@param		bool		$useSections
+	 *	@return		void
+	 *	@throws		RuntimeException	if INI file cannot be parsed
+	 */
 	protected function read( bool $useSections = FALSE ): void
 	{
+		$data	= parse_ini_file( $this->fileName, $useSections );
+		if( FALSE === $data )
+			throw new RuntimeException( 'Parsing INI file "'.$this->fileName.'" failed' );
 		if( $useSections ){
 			$this->sections	= new Dictionary();
-			foreach( parse_ini_file( $this->fileName, TRUE ) as $section => $pairs ){
-				$data	= $this->sections->get( $section );
-				if( is_null( $data ) )
-					$data	= new Dictionary();
+			foreach( $data as $section => $pairs ){
+				$sectionData	= $this->sections->get( $section );
+				$sectionData	??= new Dictionary();
 				foreach( $pairs as $key => $value )
-					$data->set( $key, $value );
-				$this->sections->set( $section, $data );
+					$sectionData->set( $key, $value );
+				$this->sections->set( $section, $sectionData );
 			}
 		}
-		else{
-			$data			= parse_ini_file( $this->fileName, FALSE );
+		else
 			$this->pairs	= new Dictionary( $data );
-		}
 	}
 
 	public function remove( string $key, ?string $section = NULL ): bool
@@ -124,8 +125,7 @@ class INI
 		if( !is_null( $this->sections ) && NULL !== $section && $this->sections->has( $section ) )
 			$result	= $this->sections->get( $section )->set( $key, $value );
 		else{
-			if( is_null( $this->pairs ) )
-				$this->pairs	= new Dictionary();
+			$this->pairs ??= new Dictionary();
 			$result	= $this->pairs->set( $key, $value );
 		}
 		if( $result )
@@ -146,7 +146,9 @@ class INI
 		}
 		else if( !is_null( $this->pairs ) )
 			foreach( $this->pairs as $key => $value )
-				$this->parseLine( $list, $key, $value );
+				//  iterator key is NULL only beyond last position, which foreach never reaches
+				if( NULL !== $key )
+					$this->parseLine( $list, $key, $value );
 		return (int) Writer::save( $this->fileName, join( "\n", $list ), $this->mode );
 	}
 

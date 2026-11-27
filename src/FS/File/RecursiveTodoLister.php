@@ -43,6 +43,7 @@ use RegexIterator;
  */
 class RecursiveTodoLister extends TodoLister
 {
+	#[\Override]
 	protected function getIndexIterator( string $path, string $filePattern, ?string $contentPattern = NULL ): RegexIterator
 	{
 		return new RecursiveRegexFilter( $path, $filePattern, $contentPattern );

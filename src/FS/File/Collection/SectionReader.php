@@ -88,8 +88,7 @@ class SectionReader
 
 			if( preg_match( self::$sectionPattern, $line ) ){
 				$section = substr( $line, 1, -1 );
-				if( !isset( $list[$section] ) )
-					$list[$section]	= [];
+				$list[$section] ??= [];
 			}
 			else if( $section )
 				$list[$section][]	= $line;

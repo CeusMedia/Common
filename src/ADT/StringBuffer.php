@@ -45,9 +45,6 @@ use RangeException;
  */
 class StringBuffer implements Countable, Iterator
 {
-	/**	@var		string		$buffer			internal String */
-	private string $buffer;
-
 	/**	@var		int			$position		Iterator position */
 	private int $position		= 0;
 
@@ -57,9 +54,8 @@ class StringBuffer implements Countable, Iterator
 	 *	@param		string		$buffer			initial String in StringBuffer
 	 *	@return		void
 	 */
-	public function __construct( string $buffer = '' )
+	public function __construct( private string $buffer = '' )
 	{
-		$this->buffer = $buffer;
 	}
 
 	/**
@@ -79,6 +75,7 @@ class StringBuffer implements Countable, Iterator
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return strlen( $this->buffer );
@@ -89,6 +86,7 @@ class StringBuffer implements Countable, Iterator
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function current(): string
 	{
 		return $this->buffer[$this->position];
@@ -131,6 +129,7 @@ class StringBuffer implements Countable, Iterator
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function key(): int
 	{
 		return $this->position;
@@ -155,6 +154,7 @@ class StringBuffer implements Countable, Iterator
 		return $this;
 	}
 
+	#[\Override]
 	public function next(): void
 	{
 		++$this->position;
@@ -178,6 +178,7 @@ class StringBuffer implements Countable, Iterator
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function rewind(): void
 	{
 		$this->position	= 0;
@@ -207,6 +208,7 @@ class StringBuffer implements Countable, Iterator
 		return $this->buffer;
 	}
 
+	#[\Override]
 	public function valid(): bool
 	{
 		return isset( $this->buffer[$this->position] );

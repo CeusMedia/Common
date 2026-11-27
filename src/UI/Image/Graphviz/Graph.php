@@ -48,7 +48,13 @@ use InvalidArgumentException;
  */
 class Graph
 {
-	protected string $type			= "digraph";
+	public string $type			= "digraph" {
+		set {
+			if( !in_array( $value, ["digraph", "graph"] ) )
+				throw new InvalidArgumentException( 'Invalid graph type "'.$value.'"' );
+			$this->type		= $value;
+		}
+	}
 
 	protected array $edges			= [];
 
@@ -58,7 +64,9 @@ class Graph
 
 	protected array $edgeOptions	= [];
 
-	protected string $id;
+	public string $id {
+		set => $this->sanitizeNodeName( $value );
+	}
 
 	protected array $options		= [];
 
@@ -69,6 +77,7 @@ class Graph
 		$this->setDefaultOptions( $options );
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->render();
@@ -221,7 +230,7 @@ class Graph
 
 	public function setId( string $id ): self
 	{
-		$this->id	= $this->sanitizeNodeName( $id );
+		$this->id	= $id;
 		return $this;
 	}
 
@@ -236,8 +245,6 @@ class Graph
 
 	public function setType( string $type ): self
 	{
-		if( !in_array( $type, ["digraph", "graph"] ) )
-			throw new InvalidArgumentException( 'Invalid graph type "'.$type.'"' );
 		$this->type		= $type;
 		return $this;
 	}

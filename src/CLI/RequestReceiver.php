@@ -59,9 +59,12 @@ class RequestReceiver extends Dictionary
 		global $argv;
 		if( !$fallBackOnEmptyPair && in_array( 'fallBackOnEmptyPair', $argv, TRUE ) )
 			$fallBackOnEmptyPair	= TRUE;
+		$delimiter	= self::$delimiterAssign;
+		if( '' === $delimiter )
+			throw new RuntimeException( 'Assignment delimiter must not be empty' );
 		foreach( $argv as $argument ){
-			if( substr_count( $argument, self::$delimiterAssign ) || $fallBackOnEmptyPair ){
-				$parts	= explode( self::$delimiterAssign, $argument, 2 );
+			if( substr_count( $argument, $delimiter ) || $fallBackOnEmptyPair ){
+				$parts	= explode( $delimiter, $argument, 2 );
 				$key	= array_shift( $parts );
 				$value	= $parts ? $parts[0] : NULL;
 				$this->pairs[$key]	= $value;

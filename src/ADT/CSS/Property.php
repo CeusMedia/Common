@@ -42,14 +42,8 @@ namespace CeusMedia\Common\ADT\CSS;
  */
 class Property
 {
-	protected string $key;
-
-	protected string $value;
-
-	public function __construct( string $key, string $value )
+	public function __construct( protected string $key, protected string $value )
 	{
-		$this->key		= $key;
-		$this->value	= $value;
 	}
 
 	public function getKey(): string

@@ -43,13 +43,10 @@ use InvalidArgumentException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class MagicNode
+class MagicNode implements \Stringable
 {
 	/**	@var	array		$data		Map of nested nodes */
 	public array $data	= [];
-
-	/**	@var	mixed		$value		Node value */
-	public mixed $value	= NULL;
 
 	/**
 	 *	Constructor.
@@ -57,9 +54,8 @@ class MagicNode
 	 *	@param		mixed		$value		Value to set for node
 	 *	@return		void
 	 */
-	public function __construct( mixed $value = NULL )
+	public function __construct( public mixed $value = NULL )
 	{
-		$this->value	= $value;
 	}
 
 	/**
@@ -95,6 +91,7 @@ class MagicNode
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return (string) $this->value;

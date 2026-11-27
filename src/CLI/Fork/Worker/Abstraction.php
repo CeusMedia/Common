@@ -105,16 +105,11 @@ abstract class Abstraction
 	 */
 	protected function handleSignal( int $signalNumber ): void
 	{
-		switch( $signalNumber ){
-			case SIGHUP:
-				$this->handleHangupSignal();
-				break;
-			case SIGTERM:
-				$this->handleTerminationSignal();
-				break;
-			default:
-				$this->handleUnknownSignal( $signalNumber );
-		}
+		match( $signalNumber ){
+			SIGHUP => $this->handleHangupSignal(),
+			SIGTERM => $this->handleTerminationSignal(),
+			default => $this->handleUnknownSignal( $signalNumber ),
+		};
 	}
 
 	protected function handleTerminationSignal(): void

@@ -95,9 +95,9 @@ class Processing
 		$image->create( $width, $height );
 		$image->setType( $this->image->getType() );
 
-		imagecopy( $image->getResource(), $this->image->getResource(), 0, 0, $startX, $startY, $width, $height );
+		imagecopy( $image->requireResource(), $this->image->requireResource(), 0, 0, $startX, $startY, $width, $height );
 		//  replace held image resource object by result
-		$this->image->setResource( $image->getResource() );
+		$this->image->setResource( $image->requireResource() );
 		return TRUE;
 	}
 
@@ -115,7 +115,7 @@ class Processing
 		$image->create( $width, $height );
 		if( $mode == 0 ){
 			imagecopyresampled(
-				$image->getResource(),	$this->image->getResource(),
+				$image->requireResource(),	$this->image->requireResource(),
 				0, 0,
 				0, ( $height - 1),
 				$width, $height,
@@ -124,7 +124,7 @@ class Processing
 		}
 		else{
 			imagecopyresampled(
-				$image->getResource(),	$this->image->getResource(),
+				$image->requireResource(),	$this->image->requireResource(),
 				0, 0,
 				( $width - 1), 0,
 				$width, $height,
@@ -132,7 +132,7 @@ class Processing
 			);
 		}
 		//  replace held image resource object by result
-		$this->image->setResource( $image->getResource() );
+		$this->image->setResource( $image->requireResource() );
 		return TRUE;
 	}
 
@@ -167,7 +167,7 @@ class Processing
 		//  combine parameters from:
 		$parameters	= array_merge(
 			//  target and source resources
-			array( $image->getResource(), $this->image->getResource() ),
+			array( $image->requireResource(), $this->image->requireResource() ),
 			//  target and source start coordinates
 			array( 0, 0, 0, 0 ),
 			//  target width and height
@@ -184,7 +184,7 @@ class Processing
 		$reflection->invokeArgs( $parameters );
 
 		//  replace held image resource object by result
-		$this->image->setResource( $image->getResource() );
+		$this->image->setResource( $image->requireResource() );
 		return TRUE;
 	}
 
@@ -200,7 +200,7 @@ class Processing
 	public function rotate( int $angle, ?int $bgColor = NULL ): void
 	{
 		$bgColor	??= $this->image->colorTransparent;
-		$rotated	= imagerotate( $this->image->getResource(), -$angle, $bgColor );
+		$rotated	= imagerotate( $this->image->requireResource(), -$angle, $bgColor );
 		if( FALSE === $rotated )
 			throw new RuntimeException( 'Rotating image failed' );
 		$this->image->setResource( $rotated );

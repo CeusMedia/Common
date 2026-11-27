@@ -72,6 +72,7 @@ class LevelMap extends Dictionary
 	 *	@return		mixed
 	 *	@throws		InvalidArgumentException	if key is invalid
 	 */
+	#[\Override]
 	public function get( string $key, mixed $default = NULL ): mixed
 	{
 		//  no Key given
@@ -137,6 +138,7 @@ class LevelMap extends Dictionary
 	 *	@return		bool
 	 *	@throws		InvalidArgumentException	if key is invalid
 	 */
+	#[\Override]
 	public function has( string $key ): bool
 	{
 		//  no Key given
@@ -150,12 +152,7 @@ class LevelMap extends Dictionary
 
 		//  prepare Prefix Key to search for
 		$key		.= $this->divider;
-		//  iterate all stores Pairs
-		foreach( $this->pairs as $pairKey => $pairValue )
-			//  Prefix Key is found
-			if( str_starts_with( (string) $pairKey, $key ) )
-				return TRUE;
-		return FALSE;
+		return array_any( $this->pairs, fn( $pairValue, $pairKey ) => str_starts_with( (string) $pairKey, $key ) );
 	}
 
 	/**
@@ -165,6 +162,7 @@ class LevelMap extends Dictionary
 	 *	@return		bool
 	 *	@throws		InvalidArgumentException	if key is empty
 	 */
+	#[\Override]
 	public function remove( string $key ): bool
 	{
 		//  no Key given
@@ -201,6 +199,7 @@ class LevelMap extends Dictionary
 	 *	@param		bool			$sort		Flag: sort by Keys after Insertion
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function set( string $key, mixed $value, bool $sort = TRUE ): bool
 	{
 		//  no Key given

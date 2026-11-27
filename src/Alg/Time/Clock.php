@@ -43,13 +43,13 @@ namespace CeusMedia\Common\Alg\Time;
  */
 class Clock
 {
-	const BASE_SEC		= 0;
-	const BASE_MILLI	= 3;
-	const BASE_MICRO	= 6;
-	const BASE_NANO		= 9;
-	const BASE_PICO		= 12;
+	const int BASE_SEC		= 0;
+	const int BASE_MILLI	= 3;
+	const int BASE_MICRO	= 6;
+	const int BASE_NANO		= 9;
+	const int BASE_PICO		= 12;
 
-	const BASES			= [
+	const array BASES			= [
 		self::BASE_SEC,
 		self::BASE_MILLI,
 		self::BASE_MICRO,

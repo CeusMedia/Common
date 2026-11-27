@@ -46,9 +46,9 @@ class Text
 	{
 		$length	= abs( $length );
 		$length	= $length ?: self::$defaultLineLength;
-		if( abs( $min ?? 0 ) !== 0 )
+		if( NULL !== $min && 0 !== $min )
 			$length		= max( $min, $length );
-		if( abs( $max ?? 0 ) !== 0 )
+		if( NULL !== $max && 0 !== $max )
 			$length		= min( $max, $length );
 		return $length;
 	}

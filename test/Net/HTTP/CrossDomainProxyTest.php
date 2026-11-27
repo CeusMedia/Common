@@ -7,6 +7,7 @@ namespace CeusMedia\CommonTest\Net\HTTP;
 
 use CeusMedia\Common\Net\HTTP\CrossDomainProxy;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
@@ -32,6 +33,12 @@ class CrossDomainProxyTest extends BaseCase
 		$parameter	= ( new ReflectionMethod( CrossDomainProxy::class, 'requestUrl' ) )->getParameters()[4];
 		self::assertSame( 'verifySsl', $parameter->getName() );
 		self::assertTrue( $parameter->getDefaultValue() );
+	}
+
+	public function testRequestUrlWithEmptyUrl_expectInvalidArgumentException(): void
+	{
+		$this->expectException( InvalidArgumentException::class );
+		CrossDomainProxy::requestUrl( '' );
 	}
 
 	public function testUnserializeException(): void

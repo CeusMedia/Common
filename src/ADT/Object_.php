@@ -53,7 +53,7 @@ class Object_
 	 */
 	public function getClass(): string
 	{
-		return get_class( $this );
+		return static::class;
 	}
 
 	/**

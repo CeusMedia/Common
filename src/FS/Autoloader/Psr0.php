@@ -86,10 +86,6 @@ class Psr0
 {
 	protected string $fileExtension 		= 'php';
 
-	protected ?string $namespace			= NULL;
-
-	protected ?string $includePath			= NULL;
-
 	protected string $namespaceSeparator	= '\\';
 
 	/**
@@ -113,10 +109,8 @@ class Psr0
 	 *	@param		string|NULL		$includePath	Root location of class files
 	 *	@param		string|NULL		$fileExtension	Supported extension of class files
 	 */
-	public function __construct( ?string $namespace = NULL, ?string $includePath = NULL, ?string $fileExtension = NULL )
+	public function __construct( protected ?string $namespace = NULL, protected ?string $includePath = NULL, ?string $fileExtension = NULL )
 	{
-		$this->namespace		= $namespace;
-		$this->includePath		= $includePath;
 		$this->fileExtension	= $fileExtension ?? $this->fileExtension;
 	}
 

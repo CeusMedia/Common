@@ -145,4 +145,11 @@ class LockTest extends BaseCase
 		$this->lock->setTimeout( 100 );
 		self::assertEquals( 100, $this->lock->getTimeout() );
 	}
+
+	public function testTimeoutPropertyHook()
+	{
+		$this->lock->timeout	= -3.5;
+		self::assertSame( 3.5, $this->lock->timeout );
+		self::assertSame( 3.5, $this->lock->getTimeout() );
+	}
 }

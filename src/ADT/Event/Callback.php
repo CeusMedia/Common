@@ -41,12 +41,6 @@ namespace CeusMedia\Common\ADT\Event;
  */
 class Callback
 {
-	/**	@var		mixed		$callback	Anonymous function or callback to call when event is triggered */
-	protected mixed $callback		= NULL;
-
-	/**	@var		mixed		$data		Data to bind to event */
-	protected mixed $data			= NULL;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -54,10 +48,8 @@ class Callback
 	 *	@param		mixed		$data		Data to bind to event
 	 *	@return		void
 	 */
-	public function __construct( mixed $callback, mixed $data = NULL )
+	public function __construct( protected mixed $callback, protected mixed $data = NULL )
 	{
-		$this->callback	= $callback;
-		$this->data		= $data;
 	}
 
 	/**

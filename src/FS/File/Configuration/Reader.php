@@ -85,6 +85,7 @@ class Reader extends Dictionary
 	 *	@param		mixed		$default	Value to return if key is not set, default: NULL
 	 *	@return		mixed
 	 */
+	#[\Override]
 	public function get( string $key, mixed $default = NULL ): mixed
 	{
 		//  no Key given
@@ -150,30 +151,18 @@ class Reader extends Dictionary
 				return "cache";
 		}
 
-		$info	= pathinfo( $fileName );
-		switch( $info['extension'] ){
-			case 'ini':
-			case 'conf':
-				$this->loadIniFile( $fileName );
-				break;
-			case 'js':
-			case 'json':
-				$this->loadJsonFile( $fileName );
-				break;
-			case 'yml':
-			case 'yaml':
-				$this->loadYamlFile( $fileName );
-				break;
-			case 'xml':
-				$this->loadXmlFile( $fileName );
-				break;
-			default:
-				throw new InvalidArgumentException( 'File Type "'.$info['extension'].'" is not supported.' );
-		}
+		$extension	= pathinfo( $fileName, PATHINFO_EXTENSION );
+		match( $extension ){
+			'ini', 'conf' => $this->loadIniFile( $fileName ),
+			'js', 'json' => $this->loadJsonFile( $fileName ),
+			'yml', 'yaml' => $this->loadYamlFile( $fileName ),
+			'xml' => $this->loadXmlFile( $fileName ),
+			default => throw new InvalidArgumentException( 'File Type "'.$extension.'" is not supported.' ),
+		};
 		ksort( $this->pairs );
 		if( is_string( $cachePath ) )
 			FileWriter::save( $cacheFile, serialize( $this->pairs ), 0640 );
-		return $info['extension'];
+		return $extension;
 	}
 
 	/**
@@ -181,11 +170,14 @@ class Reader extends Dictionary
 	 *	@access		protected
 	 *	@param		string		$fileName		File Name of Configuration File
 	 *	@return		void
+	 *	@throws		RuntimeException	if INI file cannot be parsed
 	 */
 	protected function loadIniFile( string $fileName ): void
 	{
 		if( self::$iniQuickLoad ){
 			$array	= parse_ini_file( $fileName, TRUE );
+			if( FALSE === $array )
+				throw new RuntimeException( 'Parsing INI file "'.$fileName.'" failed' );
 			foreach( $array as $sectionName => $sectionData )
 				foreach( $sectionData as $key => $value )
 					$this->pairs[$sectionName.".".$key]	= $value;
@@ -303,6 +295,7 @@ class Reader extends Dictionary
 				$this->pairs[$sectionName.".".$key]	= $value;
 	}
 
+	#[\Override]
 	public function remove( string $key ): bool
 	{
 		//  no Key given

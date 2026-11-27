@@ -7,6 +7,8 @@ namespace CeusMedia\CommonTest\Net\HTTP;
 
 use CeusMedia\Common\Net\HTTP\Response;
 use CeusMedia\CommonTest\BaseCase;
+use Error;
+use CeusMedia\Common\Net\HTTP\Header\Section as HeaderSection;
 
 /**
  *	TestUnit of Net\HTTP\Response.
@@ -49,5 +51,30 @@ class ResponseTest extends BaseCase
 		self::assertSame( '301 Moved Permanently', $response->getStatus() );
 		$response->setStatus( '299 Custom' );
 		self::assertSame( '299 Custom', $response->getStatus() );
+	}
+
+	public function testStatusPropertyHook()
+	{
+		$response	= new Response();
+		$response->status	= 404;
+		self::assertSame( '404 Not Found', $response->status );
+		$response->status	= '299 Custom';
+		self::assertSame( '299 Custom', $response->getStatus() );
+	}
+
+	public function testBodyPropertyHook()
+	{
+		$response	= new Response();
+		self::assertFalse( $response->headers->hasField( 'Content-Length' ) );
+		$response->body	= 'äbc';
+		self::assertSame( '4', (string) $response->headers->getFieldsByName( 'Content-Length' )[0]->getValue() );
+	}
+
+	public function testHeadersAreReadOnlyFromOutside()
+	{
+		$this->expectException( Error::class );
+		$response	= new Response();
+		/** @phpstan-ignore-next-line */
+		$response->headers	= new HeaderSection();
 	}
 }

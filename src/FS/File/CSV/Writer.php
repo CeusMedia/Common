@@ -43,9 +43,6 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class Writer
 {
-	/**	@var		string		$fileName		Flag: use ColumnHeaders in first line */
-	protected string $fileName;
-
 	/**	@var		string		$separator		Separator Sign */
 	protected string $separator	= ",";
 
@@ -56,9 +53,8 @@ class Writer
 	 *	@param		string|NULL		$separator		Separator sign
 	 *	@return		void
 	 */
-	public function __construct( string $fileName, ?string $separator = NULL )
+	public function __construct( protected string $fileName, ?string $separator = NULL )
 	{
-		$this->fileName	= $fileName;
 		if( $separator )
 			$this->setSeparator( $separator );
 	}

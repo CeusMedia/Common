@@ -33,6 +33,7 @@ namespace CeusMedia\Common\XML;
 use DOMDocument;
 use SimpleXMLElement;
 use Exception;
+use RuntimeException;
 
 /**
  *	Namespace Map to detect and collect namespaces from an XML file, using Simple XML to read XML and import DOM.
@@ -122,6 +123,9 @@ class Namespaces
 	{
 		//  convert DOM Document to Simple XML Element
 		$element	= simplexml_import_dom( $doc );
+		//  document without root element has no namespaces
+		if( NULL === $element )
+			return [];
 		//  return Namespaces from XML Element
 		return self::getNamespacesFromSimpleXmlElement( $element );
 	}
@@ -133,10 +137,14 @@ class Namespaces
 	 *	@param		SimpleXMLElement	$element		Simple XML Element
 	 *	@param		boolean				$recursive		Flag: search with recursion, default: yes
 	 *	@return		array
+	 *	@throws		RuntimeException	if reading namespaces failed
 	 */
 	public static function getNamespacesFromSimpleXmlElement( SimpleXMLElement $element, bool $recursive = TRUE ): array
 	{
-		return $element->getDocNamespaces( $recursive );
+		$namespaces	= $element->getDocNamespaces( $recursive );
+		if( FALSE === $namespaces )
+			throw new RuntimeException( 'Reading document namespaces failed' );
+		return $namespaces;
 	}
 
 	/**

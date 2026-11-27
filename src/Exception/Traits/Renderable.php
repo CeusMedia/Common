@@ -51,11 +51,11 @@ use Throwable;
 trait Renderable
 {
 /**	@todo	Trait constants are PHP 8.2+
-	public const RENDER_FORMAT_AUTO			= 0;
-	public const RENDER_FORMAT_PLAINTEXT	= 1;
-	public const RENDER_FORMAT_HTML			= 2;
+	public const int RENDER_FORMAT_AUTO			= 0;
+	public const int RENDER_FORMAT_PLAINTEXT	= 1;
+	public const int RENDER_FORMAT_HTML			= 2;
 
-	public const RENDER_FORMATS				= [
+	public const array RENDER_FORMATS				= [
 		self::RENDER_FORMAT_AUTO,
 		self::RENDER_FORMAT_PLAINTEXT,
 		self::RENDER_FORMAT_HTML,

@@ -52,9 +52,16 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function test__construct()
+	public function test__construct(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
+		$url	= new URL( 'https://domain.tld/path?a=1#top' );
+		self::assertEquals( 'https://domain.tld/path?a=1#top', $url->get() );
+
+		$url	= new URL( 'sub/page.html', 'https://user:pass@domain.tld:8080/' );
+		self::assertEquals( 'https://user:pass@domain.tld:8080/sub/page.html', $url->get() );
+
+		$url	= new URL( '/base/sub/page.html', new URL( 'https://domain.tld/base/' ) );
+		self::assertEquals( 'https://domain.tld/sub/page.html', $url->get() );
 	}
 
 	/**
@@ -62,11 +69,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function test__constructException()
+	public function test__constructException(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$this->expectException( 'InvalidArgumentException' );
-		URL::__construct();
+		new URL( ' ' );
 	}
 
 	/**
@@ -74,12 +80,12 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function test__toString()
+	public function test__toString(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::__toString();
-		self::assertEquals( $assertion, $creation );
+		$url	= new URL( 'https://domain.tld/path?a=1#top' );
+		self::assertEquals( 'https://domain.tld/path?a=1#top', (string) $url );
+		self::assertEquals( $url->get(), (string) $url );
+		self::assertEquals( $url->render(), (string) $url );
 	}
 
 	/**
@@ -87,12 +93,17 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testCreate()
+	public function testCreate(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::create();
-		self::assertEquals( $assertion, $creation );
+		$url	= URL::create( 'https://domain.tld/path' );
+		self::assertInstanceOf( URL::class, $url );
+		self::assertEquals( 'https://domain.tld/path', $url->get() );
+
+		$url	= URL::create( 'page.html', 'https://domain.tld/' );
+		self::assertEquals( 'https://domain.tld/page.html', $url->get() );
+
+		$this->expectException( 'InvalidArgumentException' );
+		URL::create();
 	}
 
 	/**
@@ -100,12 +111,13 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGet()
+	public function testGet(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::get();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/path/to/page?a=1#top' );
+		self::assertEquals( 'https://domain.tld/path/to/page?a=1#top', $url->get() );
+		self::assertEquals( $url->getAbsolute(), $url->get( TRUE ) );
+		self::assertEquals( 'path/to/page?a=1#top', $url->get( FALSE ) );
+		self::assertEquals( $url->getRelative(), $url->get( FALSE ) );
 	}
 
 	/**
@@ -113,12 +125,16 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetAbsolute()
+	public function testGetAbsolute(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getAbsolute();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://user:pass@domain.tld:8080/path?a=1#top' );
+		self::assertEquals( 'https://user:pass@domain.tld:8080/path?a=1#top', $url->getAbsolute() );
+
+		$url	= $this->create( 'https://user@domain.tld' );
+		self::assertEquals( 'https://user@domain.tld/', $url->getAbsolute() );
+
+		$url	= $this->create( 'path', 'http://domain.tld/' );
+		self::assertEquals( 'http://domain.tld/path', $url->getAbsolute() );
 	}
 
 	/**
@@ -126,11 +142,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetAbsoluteException()
+	public function testGetAbsoluteException(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'InvalidArgumentException' );
-		URL::getAbsolute();
+		$this->expectException( 'RuntimeException' );
+		$this->create( '/path/without/host' )->getAbsolute();
 	}
 
 	/**
@@ -138,12 +153,12 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetRelative()
+	public function testGetRelative(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getRelative();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'path/to/page?a=1#top', $this->create( 'https://domain.tld/path/to/page?a=1#top' )->getRelative() );
+		self::assertEquals( 'path/to/page', $this->create( '/path/to/page' )->getRelative() );
+		self::assertEquals( '', $this->create( 'https://domain.tld' )->getRelative() );
+		self::assertEquals( 'page', $this->create( '/base/page', 'https://domain.tld/base/' )->getRelative() );
 	}
 
 	/**
@@ -151,12 +166,15 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetAbsoluteTo()
+	public function testGetAbsoluteTo(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getAbsoluteTo();
-		self::assertEquals( $assertion, $creation );
+		$url		= $this->create( 'https://domain.tld/path?a=1#top' );
+		$expected	= 'http://user:pass@other.net:8080/path?a=1#top';
+		self::assertEquals( $expected, $url->getAbsoluteTo( 'http://user:pass@other.net:8080/x/y?z=2#w' ) );
+		self::assertEquals( $expected, $url->getAbsoluteTo( new URL( 'http://user:pass@other.net:8080/x/y?z=2#w' ) ) );
+
+		$url		= $this->create( '/page' );
+		self::assertEquals( 'https://other.net/page', $url->getAbsoluteTo( 'https://other.net/x/?z=2#w' ) );
 	}
 
 	/**
@@ -164,11 +182,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetAbsoluteToException()
+	public function testGetAbsoluteToException(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$this->expectException( 'InvalidArgumentException' );
-		URL::getAbsoluteTo();
+		$this->create( '/page' )->getAbsoluteTo( '' );
 	}
 
 	/**
@@ -199,12 +216,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetFragment()
+	public function testGetFragment(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getFragment();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'top', $this->create( 'https://domain.tld/path?a=1#top' )->getFragment() );
+		self::assertEquals( '', $this->create( 'https://domain.tld/path' )->getFragment() );
 	}
 
 	/**
@@ -212,12 +227,11 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetHost()
+	public function testGetHost(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getHost();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'domain.tld', $this->create( 'https://domain.tld/path' )->getHost() );
+		self::assertEquals( 'domain.tld', $this->create( 'path', 'https://domain.tld/' )->getHost() );
+		self::assertEquals( '', $this->create( '/path' )->getHost() );
 	}
 
 	/**
@@ -225,12 +239,11 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetPassword()
+	public function testGetPassword(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getPassword();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'pass', $this->create( 'https://user:pass@domain.tld/' )->getPassword() );
+		self::assertEquals( 'pass', $this->create( 'path', 'https://user:pass@domain.tld/' )->getPassword() );
+		self::assertEquals( '', $this->create( 'https://user@domain.tld/' )->getPassword() );
 	}
 
 	/**
@@ -266,12 +279,11 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetPort()
+	public function testGetPort(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getPort();
-		self::assertEquals( $assertion, $creation );
+		self::assertSame( 8080, $this->create( 'https://domain.tld:8080/path' )->getPort() );
+		self::assertSame( 8080, $this->create( 'path', 'https://domain.tld:8080/' )->getPort() );
+		self::assertNull( $this->create( 'https://domain.tld/path' )->getPort() );
 	}
 
 	/**
@@ -279,12 +291,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetQuery()
+	public function testGetQuery(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getQuery();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'a=1&b=2', $this->create( 'https://domain.tld/path?a=1&b=2#top' )->getQuery() );
+		self::assertEquals( '', $this->create( 'https://domain.tld/path' )->getQuery() );
 	}
 
 	/**
@@ -292,12 +302,11 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetScheme()
+	public function testGetScheme(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getScheme();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'https', $this->create( 'https://domain.tld/path' )->getScheme() );
+		self::assertEquals( 'ftp', $this->create( 'path', 'ftp://domain.tld/' )->getScheme() );
+		self::assertEquals( '', $this->create( '/path' )->getScheme() );
 	}
 
 	/**
@@ -305,12 +314,11 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetUsername()
+	public function testGetUsername(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::getUsername();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'user', $this->create( 'https://user:pass@domain.tld/' )->getUsername() );
+		self::assertEquals( 'user', $this->create( 'path', 'https://user@domain.tld/' )->getUsername() );
+		self::assertEquals( '', $this->create( 'https://domain.tld/' )->getUsername() );
 	}
 
 	/**
@@ -318,12 +326,13 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testIsAbsolute()
+	public function testIsAbsolute(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::isAbsolute();
-		self::assertEquals( $assertion, $creation );
+		self::assertTrue( $this->create( 'https://domain.tld/path' )->isAbsolute() );
+		self::assertTrue( $this->create( 'https://domain.tld' )->isAbsolute() );
+		self::assertTrue( $this->create( 'path', 'https://domain.tld/' )->isAbsolute() );
+		self::assertFalse( $this->create( '/path' )->isAbsolute() );
+		self::assertFalse( $this->create( 'path' )->isAbsolute() );
 	}
 
 	/**
@@ -331,60 +340,12 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testIsRelative()
+	public function testIsRelative(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::isRelative();
-		self::assertEquals( $assertion, $creation );
-	}
-
-	/**
-	 *	Tests Exception of Method 'isRelative'.
-	 *	@access		public
-	 *	@return		void
-	 */
-	public function testIsRelativeException1()
-	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'InvalidArgumentException' );
-		URL::isRelative();
-	}
-
-	/**
-	 *	Tests Exception of Method 'isRelative'.
-	 *	@access		public
-	 *	@return		void
-	 */
-	public function testIsRelativeException2()
-	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'InvalidArgumentException' );
-		URL::isRelative();
-	}
-
-	/**
-	 *	Tests Exception of Method 'isRelative'.
-	 *	@access		public
-	 *	@return		void
-	 */
-	public function testIsRelativeException3()
-	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'InvalidArgumentException' );
-		URL::isRelative();
-	}
-
-	/**
-	 *	Tests Exception of Method 'isRelative'.
-	 *	@access		public
-	 *	@return		void
-	 */
-	public function testIsRelativeException4()
-	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'RangeException' );
-		URL::isRelative();
+		self::assertTrue( $this->create( '/path' )->isRelative() );
+		self::assertTrue( $this->create( 'path/to/page?a=1' )->isRelative() );
+		self::assertFalse( $this->create( 'https://domain.tld/path' )->isRelative() );
+		self::assertFalse( $this->create( 'path', 'https://domain.tld/' )->isRelative() );
 	}
 
 	/**
@@ -405,8 +366,6 @@ class URLTest extends BaseCase
 			'havingFragment'	=> $object->getFragment(),
 		) as $key => $value )
 			self::assertEquals( $key, $value );
-
-//		$this->markTestIncomplete( 'Incomplete Test' );
 	}
 
 	/**
@@ -414,11 +373,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetException1()
+	public function testSetException1(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$this->expectException( 'InvalidArgumentException' );
-		URL::set();
+		$this->create( '/' )->set( ' ' );
 	}
 
 	/**
@@ -426,11 +384,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetException2()
+	public function testSetException2(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$this->expectException( 'InvalidArgumentException' );
-		URL::set();
+		$this->create( '/' )->set( 'http:///path' );
 	}
 
 	/**
@@ -438,12 +395,16 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetAuth()
+	public function testSetAuth(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setAuth();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/path' );
+		self::assertSame( $url, $url->setAuth( 'user', 'pass' ) );
+		self::assertEquals( 'user', $url->getUsername() );
+		self::assertEquals( 'pass', $url->getPassword() );
+		self::assertEquals( 'https://user:pass@domain.tld/path', $url->get() );
+
+		$url->setAuth( 'user', '' );
+		self::assertEquals( 'https://user@domain.tld/path', $url->get() );
 	}
 
 	/**
@@ -451,24 +412,15 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetDefault()
+	public function testSetDefault(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setDefault();
-		self::assertEquals( $assertion, $creation );
-	}
+		$url	= $this->create( '/' );
+		self::assertSame( $url, $url->setDefault( new URL( 'https://user:pass@domain.tld:8080/base/' ) ) );
+		$url->set( '/base/page' );
+		self::assertEquals( 'https://user:pass@domain.tld:8080/page', $url->get() );
 
-	/**
-	 *	Tests Exception of Method 'setDefault'.
-	 *	@access		public
-	 *	@return		void
-	 */
-	public function testSetDefaultException()
-	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$this->expectException( 'InvalidArgumentException' );
-		URL::setDefault();
+		$url->setPath( 'other', TRUE );
+		self::assertEquals( '/base/other', $url->getPath() );
 	}
 
 	/**
@@ -476,12 +428,15 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetFragment()
+	public function testSetFragment(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setFragment();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/path#old' );
+		self::assertSame( $url, $url->setFragment( 'new' ) );
+		self::assertEquals( 'new', $url->getFragment() );
+		self::assertEquals( 'https://domain.tld/path#new', $url->get() );
+
+		$url->setFragment( '' );
+		self::assertEquals( 'https://domain.tld/path', $url->get() );
 	}
 
 	/**
@@ -499,6 +454,16 @@ class URLTest extends BaseCase
 		$assertion	= '';
 		$creation	= $object->setHost( $assertion )->getHost();
 		self::assertEquals( $assertion, $creation );
+
+		$object		= $this->create( 'https://domain.tld/path' );
+		$object->setHost( 'other.net', 8080, 'user', 'pass' );
+		self::assertEquals( 'https://user:pass@other.net:8080/path', $object->get() );
+
+		$object->setHost( 'third.net', NULL, 'admin' );
+		self::assertSame( 8080, $object->getPort() );
+		self::assertEquals( 'admin', $object->getUsername() );
+		self::assertSame( '', $object->getPassword() );
+		self::assertEquals( 'https://admin@third.net:8080/path', $object->get() );
 	}
 
 	/**
@@ -523,12 +488,34 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetPath()
+	public function testSetPath(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setPath();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/old?a=1' );
+		self::assertSame( $url, $url->setPath( 'new/path' ) );
+		self::assertEquals( '/new/path', $url->getPath() );
+		self::assertEquals( 'https://domain.tld/new/path?a=1', $url->get() );
+
+		$url->setPath( '/a/../b' );
+		self::assertEquals( '/b', $url->getPath() );
+
+		$url->setPath( 'page', TRUE );
+		self::assertEquals( '/page', $url->getPath() );
+
+		$url	= $this->create( '/', 'https://domain.tld/base/' );
+		$url->setPath( 'page', TRUE );
+		self::assertEquals( '/base/page', $url->getPath() );
+	}
+
+	/**
+	 *	Tests that method 'setPath' resolves parent directory segments within a path.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetPathResolvesNestedParentSegment(): void
+	{
+		$url	= $this->create( 'https://domain.tld/' );
+		self::assertEquals( '/a/c', $url->setPath( '/a/b/../c' )->getPath() );
+		self::assertEquals( '/a/d', $url->setPath( '/a/b/c/../../d' )->getPath() );
 	}
 
 	/**
@@ -536,11 +523,10 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetPathException()
+	public function testSetPathException(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
 		$this->expectException( 'RangeException' );
-		URL::setPath();
+		$this->create( 'https://domain.tld/' )->setPath( '../outside' );
 	}
 
 	/**
@@ -548,12 +534,18 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetQuery()
+	public function testSetQuery(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setQuery();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/path?old=1' );
+		self::assertSame( $url, $url->setQuery( 'a=1&b=2' ) );
+		self::assertEquals( 'a=1&b=2', $url->getQuery() );
+
+		$url->setQuery( ['a' => 1, 'b' => 'x y'] );
+		self::assertEquals( 'a=1&b=x+y', $url->getQuery() );
+		self::assertEquals( 'https://domain.tld/path?a=1&b=x+y', $url->get() );
+
+		$url->setQuery( '' );
+		self::assertEquals( 'https://domain.tld/path', $url->get() );
 	}
 
 	/**
@@ -561,12 +553,16 @@ class URLTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testSetScheme()
+	public function testSetScheme(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= URL::setScheme();
-		self::assertEquals( $assertion, $creation );
+		$url	= $this->create( 'https://domain.tld/path' );
+		self::assertSame( $url, $url->setScheme( 'ftp' ) );
+		self::assertEquals( 'ftp', $url->getScheme() );
+		self::assertEquals( 'ftp://domain.tld/path', $url->get() );
+
+		$url->setScheme( '' );
+		$this->expectException( 'RuntimeException' );
+		$url->get();
 	}
 
 	/**
@@ -584,5 +580,13 @@ class URLTest extends BaseCase
 		$assertion	= '';
 		$creation	= $object->setUsername( $assertion )->getUsername();
 		self::assertEquals( $assertion, $creation );
+	}
+
+	public function testGetAbsoluteToKeepsReferenceUrl(): void
+	{
+		$reference	= new URL( 'https://example.org/base/index.html?x=1' );
+		$url		= new URL( 'https://other.net/some/page.html?y=2' );
+		$url->getAbsoluteTo( $reference );
+		self::assertSame( 'https://example.org/base/index.html?x=1', $reference->get() );
 	}
 }

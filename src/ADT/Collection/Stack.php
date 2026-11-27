@@ -43,7 +43,7 @@ use RuntimeException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Stack implements Countable, Renderable
+class Stack implements Countable, Renderable, \Stringable
 {
 	public string $delimiter	= '|';
 
@@ -66,6 +66,7 @@ class Stack implements Countable, Renderable
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->render();
@@ -88,6 +89,7 @@ class Stack implements Countable, Renderable
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->stack );
@@ -142,6 +144,7 @@ class Stack implements Countable, Renderable
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function render(): string
 	{
 		return '('.implode( $this->delimiter, $this->stack ).')';

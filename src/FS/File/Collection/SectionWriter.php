@@ -43,18 +43,14 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class SectionWriter
 {
-	/**	@var		string		$fileName		File Name of Section List */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of Section List
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName = $fileName;
 	}
 
 	/**

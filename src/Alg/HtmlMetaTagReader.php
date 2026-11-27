@@ -41,9 +41,9 @@ namespace CeusMedia\Common\Alg;
  */
 class HtmlMetaTagReader
 {
-	public const TRANSFORM_NO			= 0;
-	public const TRANSFORM_LOWERCASE	= 1;
-	public const TRANSFORM_UPPERCASE	= 2;
+	public const int TRANSFORM_NO			= 0;
+	public const int TRANSFORM_LOWERCASE	= 1;
+	public const int TRANSFORM_UPPERCASE	= 2;
 
 	/**
 	 *	Returns Array of Meta Tags from an HTML Page String.

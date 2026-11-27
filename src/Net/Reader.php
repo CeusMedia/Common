@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\Net;
 
 use CeusMedia\Common\Exception\IO as IoException;
+use CeusMedia\Common\Net\HTTP\Header\Field as HeaderField;
 use CeusMedia\Common\Net\HTTP\Response\Parser as HttpResponseParser;
 use InvalidArgumentException;
 use RuntimeException;
@@ -52,17 +53,23 @@ class Reader
 	/**	@var		string|NULL			$body			Result content of response */
 	protected ?string $body				= NULL;
 
-	/**	@var		array				$headers		Map of response headers */
+	/**	@var		HeaderField[]		$headers		List of response header fields */
 	protected array $headers			= [];
 
 	/**	@var		array				$info			Map of information of last request */
 	protected array $info				= [];
 
 	/**	@var		string|NULL			$url			URL to read */
-	protected ?string $url				= NULL;
+	public ?string $url				= NULL {
+		set {
+			if( NULL === $value || strlen( trim( $value ) ) === 0 )
+				throw new InvalidArgumentException( "No URL given." );
+			$this->url	= $value;
+		}
+	}
 
 	/**	@var		string				$agent			User Agent */
-	protected static string $userAgent	= 'CeusMedia-Common/1.1 Net\\Reader';
+	protected static string $userAgent	= 'CeusMedia-Common/1.2 Net\\Reader';
 
 	/**	@var		string				$username		Username for Basic Authentication */
 	protected string $username			= "";
@@ -151,26 +158,34 @@ class Reader
 
 	public function getBody(): string
 	{
-		if( !$this->info )
+		if( !$this->info || NULL === $this->body )
 			throw new RuntimeException( "No Request has been sent, yet." );
 		return $this->body;
 	}
 
 	/**
-	 *	Returns Headers Array or a specified header from last request.
+	 *	Returns all header fields or the value of a header field from last request.
+	 *	Header names are case-insensitive, values of repeated header fields are combined, separated by comma.
 	 *	@access		public
-	 *	@param		string|NULL		$key		Header key
-	 *	@return		mixed
+	 *	@param		string|NULL		$key		Header name, like Content-Type, default: all header fields
+	 *	@return		HeaderField[]|string		List of header fields or value of header field
+	 *	@phpstan-return ($key is null ? HeaderField[] : string)
+	 *	@throws		RuntimeException			if no request has been sent, yet
+	 *	@throws		InvalidArgumentException	if header is not set
 	 */
-	public function getHeader( ?string $key = NULL ): mixed
+	public function getHeader( ?string $key = NULL ): array|string
 	{
 		if( !$this->info )
 			throw new RuntimeException( "No Request has been sent, yet." );
-		if( !$key )
+		if( NULL === $key || '' === $key )
 			return $this->headers;
-		if( !array_key_exists( $key, $this->headers ) )
-			throw new InvalidArgumentException( 'Header Key "'.$key.'" is invalid.' );
-		return $this->headers[$key];
+		$values	= [];
+		foreach( $this->headers as $field )
+			if( 0 === strcasecmp( $field->getName(), $key ) )
+				$values[]	= (string) $field->getValue();
+		if( [] === $values )
+			throw new InvalidArgumentException( 'Header "'.$key.'" is not set' );
+		return implode( ', ', $values );
 	}
 
 	public function getHeaders(): array
@@ -199,9 +214,12 @@ class Reader
 	 *	Returns URL to read.
 	 *	@access		public
 	 *	@return		string
- 		 */
+	 *	@throws		RuntimeException	if no URL is set
+	 */
 	public function getUrl(): string
 	{
+		if( NULL === $this->url )
+			throw new RuntimeException( 'No URL set.' );
 		return $this->url;
 	}
 
@@ -221,26 +239,29 @@ class Reader
 	 *	@param		array		$curlOptions		Map of cURL options
 	 *	@return		string
 	 *	@throws		InvalidArgumentException
+	 *	@throws		RuntimeException	if no URL is set
 	 *	@throws		IoException
 	 *	@todo		Auth
 	 */
 	public function read( array $curlOptions = [] ): string
 	{
+		$url			= $this->getUrl();
 		$curl			= $this->createCurl( $curlOptions );
 		$result			= $curl->exec( TRUE, FALSE );
 		$response		= HttpResponseParser::fromString( $result );
 
-		$this->body		= $response->getBody();
+		$body			= $response->getBody() ?? '';
+		$this->body		= $body;
 		$this->headers	= $response->getHeaders();
 		$this->info		= $curl->getInfo();
 		$code			= $curl->getInfo( CURL::INFO_HTTP_CODE );
 		$error			= $curl->getInfo( CURL::INFO_ERROR );
 		$errno			= $curl->getInfo( CURL::INFO_ERRNO );
 		if( $errno )
-			throw IoException::create( 'HTTP request failed: '.$error, $errno )->setResource( $this->url );
+			throw IoException::create( 'HTTP request failed: '.$error, $errno )->setResource( $url );
 		if( !in_array( $code, ['200', '301', '303', '304', '307'] ) )
-			throw IoException::create( 'HTTP request failed', $code )->setResource( $this->url );
-		return $this->body;
+			throw IoException::create( 'HTTP request failed', $code )->setResource( $url );
+		return $body;
 	}
 
 	/**
@@ -267,7 +288,7 @@ class Reader
 	 *	@param		string		$password	Basic Auth Password
 	 *	@return		self
 	 */
-	public function setBasicAuth( string $username, string $password ): self
+	public function setBasicAuth( string $username, #[\SensitiveParameter] string $password ): self
 	{
 		$this->username	= $username;
 		$this->password	= $password;
@@ -296,7 +317,7 @@ class Reader
 	 *	@param		string|NULL		$auth		Username and password for proxy authentication
 	 *	@return		self
 	 */
-	public function setProxy( string $address, int $type = CURLPROXY_HTTP, ?string $auth = NULL ): self
+	public function setProxy( string $address, int $type = CURLPROXY_HTTP, #[\SensitiveParameter] ?string $auth = NULL ): self
 	{
 		$this->proxyAddress	= $address;
 		$this->proxyType	= $type;
@@ -326,8 +347,6 @@ class Reader
 	 */
 	public function setUrl( string $url ): self
 	{
-		if( strlen( trim( $url ) ) === 0 )
-			throw new InvalidArgumentException( "No URL given." );
 		$this->url	= $url;
 		return $this;
 	}

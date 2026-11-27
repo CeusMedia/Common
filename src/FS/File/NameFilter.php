@@ -46,9 +46,6 @@ use RuntimeException;
  */
 class NameFilter extends FilterIterator
 {
-	/**	@var	string		$fileName		Name of File to be found */
-	private string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -56,11 +53,10 @@ class NameFilter extends FilterIterator
 	 *	@param		string		$fileName	Name of File to be found
 	 *	@return		void
 	 */
-	public function __construct( string $path, string $fileName )
+	public function __construct( string $path, private readonly string $fileName )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
-		$this->fileName = $fileName;
 		parent::__construct(
 			new DirectoryIterator( $path )
 		);
@@ -71,6 +67,7 @@ class NameFilter extends FilterIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		return !strcmp( basename( (string) $this->current() ), $this->fileName );

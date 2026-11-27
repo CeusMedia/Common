@@ -36,6 +36,9 @@ namespace CeusMedia\Common\Net;
 use CurlHandle;
 use InvalidArgumentException;
 use RuntimeException;
+use TypeError;
+use Uri\Rfc3986\Uri;
+use ValueError;
 
 /**
  *	cURL Wrapper
@@ -48,27 +51,27 @@ use RuntimeException;
  */
 class CURL
 {
-	public const INFO_CONTENT_TYPE				= 'content_type';
-	public const INFO_CONTENT_LENGTH_DOWNLOAD	= 'download_content_length';
-	public const INFO_CONTENT_LENGTH_UPLOAD		= 'upload_content_length';
-	public const INFO_ERRNO						= 'errno';
-	public const INFO_ERROR						= 'error';
-	public const INFO_HTTP_CODE					= 'http_code';
-	public const INFO_HTTP_URL					= 'url';
-	public const INFO_REDIRECT_COUNT			= 'redirect_count';
-	public const INFO_REDIRECT_TIME				= 'redirect_time';
-	public const INFO_SIZE_HEADER				= 'header_size';
-	public const INFO_SIZE_DOWNLOAD				= 'size_download';
-	public const INFO_SIZE_REQUEST				= 'request_size';
-	public const INFO_SIZE_UPLOAD				= 'size_upload';
-	public const INFO_SPEED_DOWNLOAD			= 'speed_download';
-	public const INFO_SPEED_UPLOAD				= 'speed_upload';
-	public const INFO_SSL_VERIFY_RESULT			= 'ssl_verify_result';
-	public const INFO_TIME_CONNECT				= 'connect_time';
-	public const INFO_TIME_NAMELOOKUP			= 'namelookup_time';
-	public const INFO_TIME_PRETRANSFER			= 'pretransfer_time';
-	public const INFO_TIME_STARTTRANSFER		= 'starttransfer_time';
-	public const INFO_TIME_TOTAL				= 'total_time';
+	public const string INFO_CONTENT_TYPE				= 'content_type';
+	public const string INFO_CONTENT_LENGTH_DOWNLOAD	= 'download_content_length';
+	public const string INFO_CONTENT_LENGTH_UPLOAD		= 'upload_content_length';
+	public const string INFO_ERRNO						= 'errno';
+	public const string INFO_ERROR						= 'error';
+	public const string INFO_HTTP_CODE					= 'http_code';
+	public const string INFO_HTTP_URL					= 'url';
+	public const string INFO_REDIRECT_COUNT			= 'redirect_count';
+	public const string INFO_REDIRECT_TIME				= 'redirect_time';
+	public const string INFO_SIZE_HEADER				= 'header_size';
+	public const string INFO_SIZE_DOWNLOAD				= 'size_download';
+	public const string INFO_SIZE_REQUEST				= 'request_size';
+	public const string INFO_SIZE_UPLOAD				= 'size_upload';
+	public const string INFO_SPEED_DOWNLOAD			= 'speed_download';
+	public const string INFO_SPEED_UPLOAD				= 'speed_upload';
+	public const string INFO_SSL_VERIFY_RESULT			= 'ssl_verify_result';
+	public const string INFO_TIME_CONNECT				= 'connect_time';
+	public const string INFO_TIME_NAMELOOKUP			= 'namelookup_time';
+	public const string INFO_TIME_PRETRANSFER			= 'pretransfer_time';
+	public const string INFO_TIME_STARTTRANSFER		= 'starttransfer_time';
+	public const string INFO_TIME_TOTAL				= 'total_time';
 
 	/**
 	 *	Array of caseless header names.
@@ -143,6 +146,26 @@ class CURL
 	}
 
 	/**
+	 *	Clones the cURL session with its options, so options set on the clone do not affect the original.
+	 *	Results of the last request (info and headers) are not cloned.
+	 *	@access		public
+	 *	@return		void
+	 *	@link		https://www.php.net/curl_copy_handle
+	 */
+	public function __clone()
+	{
+		if( NULL !== $this->handle ){
+			$handle	= curl_copy_handle( $this->handle );
+			if( FALSE === $handle )
+				throw new RuntimeException( 'Cloning cURL session failed' );
+			$this->handle	= $handle;
+		}
+		$this->info		= [];
+		$this->header	= NULL;
+		$this->caseless	= [];
+	}
+
+	/**
 	 *	Close cURL session and free resources.
 	 *	@access		public
 	 *	@return		void
@@ -150,7 +173,6 @@ class CURL
 	 */
 	public function close(): void
 	{
-		curl_close( $this->handle );
 		$this->handle = NULL;
 	}
 
@@ -175,18 +197,20 @@ class CURL
 		if( !preg_match( "@[a-z]+://[a-z\d]+.+@i", $url ) )
 			throw new InvalidArgumentException( 'URL "'.$url.'" has no valid protocol' );
 
-		$result 	= (string) curl_exec( $this->handle );
-		$this->info = curl_getinfo( $this->handle );
-		$this->info['errno']	= curl_errno( $this->handle );
-		$this->info['error']	= curl_error( $this->handle );
+		$handle		= $this->getHandle();
+		$result 	= (string) curl_exec( $handle );
+		$this->info = curl_getinfo( $handle );
+		$this->info['errno']	= curl_errno( $handle );
+		$this->info['error']	= curl_error( $handle );
 
 		if( $breakOnError && $this->info['errno'] )
 			throw new RuntimeException( $this->info['error'], $this->info['errno'] );
 		if( $this->getOption( CURLOPT_HEADER ) && $parseHeaders ){
 //  Hack: remove "100 Continue"
 #			$result	= preg_replace( "@^HTTP/1\.1 100 Continue\r\n\r\n@", "", $result );
-			$header	= mb_substr( $result, 0, $this->info['header_size'] );
-			$result	= mb_substr( $result, $this->info['header_size'] );
+			//  header size is given in bytes, so cut by bytes, also for binary content
+			$header	= substr( $result, 0, $this->info['header_size'] );
+			$result	= substr( $result, $this->info['header_size'] );
 			//  parse Header Block
 			$this->parseHeaderSection( $header );
 		}
@@ -277,19 +301,26 @@ class CURL
 	 *	@access		protected
 	 *	@param		string		$section		Section of HTTP headers
 	 *	@return		void
+	 *	@throws		RuntimeException	if splitting the header section fails
 	 */
 	protected function parseHeaderSection( string $section ): void
 	{
 		$this->header	= NULL;
 		$this->caseless = [];
 		$headers	= preg_split( "/(\r\n)+/", $section );
+		if( FALSE === $headers )
+			throw new RuntimeException( 'Splitting header section failed: '.preg_last_error_msg() );
 		foreach( $headers as $header ){
 			if( !( trim( $header ) && !str_starts_with( $header, 'HTTP' ) ) )
 				continue;
 			$pair	= preg_split( "/\s*:\s*/", $header, 2 );
+			if( FALSE === $pair )
+				throw new RuntimeException( 'Splitting header line failed: '.preg_last_error_msg() );
+			//  skip lines without colon, since they are not valid header fields
+			if( 2 !== count( $pair ) )
+				continue;
 			$caselessTag = strtoupper( $pair[0] );
-			if( !isset( $this->caseless[$caselessTag] ) )
-				$this->caseless[$caselessTag] = $pair[0];
+			$this->caseless[$caselessTag] ??= $pair[0];
 			$this->header[$this->caseless[$caselessTag]][] = $pair[1];
 		}
 	}
@@ -301,29 +332,46 @@ class CURL
 	 *	@param		int|string	$option		One of the valid CURLOPT defines.
 	 *	@param		mixed		$value		the value of the cURL option.
 	 *	@return		void
+	 *	@throws		InvalidArgumentException	if option is unknown or value is invalid
 	 *	@link		https://www.php.net/curl_setopt
 	 *	@link		https://www.php.net/manual/en/function.curl-setopt.php
 	 */
 	public function setOption( int|string $option, mixed $value ): void
 	{
-		if( is_string( $option ) && $option ){
-			if( !defined( $option ) )
+		if( is_string( $option ) ){
+			if( !str_starts_with( $option, 'CURLOPT_' ) || !defined( $option ) || !is_int( constant( $option ) ) )
 				throw new InvalidArgumentException( 'Invalid CURL option constant "'.$option.'"' );
 			$option	= constant( $option );
 		}
-//		if( !curl_setopt( $this->handle, $option, $value ) )
-//			throw new InvalidArgumentException( "Option could not been set." );
-		curl_setopt( $this->handle, $option, $value );
+		try{
+			$result	= curl_setopt( $this->getHandle(), $option, $value );
+		}
+		catch( ValueError|TypeError $e ){
+			throw new InvalidArgumentException( 'Invalid CURL option '.$option.': '.$e->getMessage(), 0, $e );
+		}
+		if( !$result )
+			throw new InvalidArgumentException( 'CURL option '.$option.' could not be set' );
 		$this->options[$option]	= $value;
+	}
+
+	/**
+	 *	Returns cURL handle, if session has not been closed.
+	 *	@access		protected
+	 *	@return		CurlHandle
+	 *	@throws		RuntimeException	if session has been closed
+	 */
+	protected function getHandle(): CurlHandle
+	{
+		if( NULL === $this->handle )
+			throw new RuntimeException( 'cURL session has been closed' );
+		return $this->handle;
 	}
 
 	public function setUrl( string $url ): self
 	{
-		if( parse_url( $url, PHP_URL_PORT ) ){
-			$parts	= (object) parse_url( $url );
-#			$url	= $parts->scheme.'://'.$parts->host.$parts->path;
-			$this->setOption( CURLOPT_PORT, $parts->port );
-		}
+		$port	= Uri::parse( $url )?->getPort();
+		if( NULL !== $port && 0 !== $port )
+			$this->setOption( CURLOPT_PORT, $port );
 		$this->setOption( CURLOPT_URL, $url );
 		return $this;
 	}

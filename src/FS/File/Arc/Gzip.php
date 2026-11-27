@@ -68,10 +68,11 @@ class Gzip extends FileEditor
 	 *	@return		string
 	 *	@throws		RuntimeException	if decompression failed
 	 */
+ 	#[\Override]
  	public function readString(): string
 	{
 		/** @noinspection PhpUnhandledExceptionInspection */
-		$data		= parent::readString() ?? '';
+		$data		= parent::readString();
 		$content	= str_starts_with( $data, "\x1f\x8b" ) ? @gzdecode( $data ) : @gzuncompress( $data );
 		if( FALSE === $content )
 			throw new RuntimeException( 'Decompressing gzip content failed' );
@@ -88,6 +89,7 @@ class Gzip extends FileEditor
 	 *	@throws		IoException			if number of written bytes does not match content length
 	 *	@throws		RuntimeException	if compression failed
 	 */
+	#[\Override]
 	public function writeString( string $string, bool $strict = TRUE ): int|bool
 	{
 		/** @noinspection PhpComposerExtensionStubsInspection */

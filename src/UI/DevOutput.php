@@ -48,12 +48,12 @@ use OutOfRangeException;
  */
 class DevOutput
 {
-	public const CHANNEL_AUTO		= 'auto';
-	public const CHANNEL_HTML		= 'html';
-	public const CHANNEL_TEXT		= 'text';
-	public const CHANNEL_CONSOLE	= 'text';
+	public const string CHANNEL_AUTO		= 'auto';
+	public const string CHANNEL_HTML		= 'html';
+	public const string CHANNEL_TEXT		= 'text';
+	public const string CHANNEL_CONSOLE	= 'text';
 
-	public const CHANNELS			= [
+	public const array CHANNELS			= [
 		self::CHANNEL_AUTO,
 		self::CHANNEL_HTML,
 		self::CHANNEL_TEXT,
@@ -438,23 +438,21 @@ class DevOutput
 
 	public function showDOM( DOMNode $node, int $offset = 0 ): void
 	{
-	//	remark( $node->nodeType." [".$node->nodeName."]" );
-	//	remark( $node->nodeValue );
-		$o	= str_repeat( "&nbsp;", $offset * 2 );
+		$o	= $this->getSettings()['lineBreak'].$this->indentSign( $offset, NULL, 2 );
 		switch( $node->nodeType ){
 			case XML_ELEMENT_NODE:
-				remark( $o."[".$node->nodeName."]" );
-				foreach( $node->attributes as $map )
+				$this->remark( $o."[".$node->nodeName."]" );
+				foreach( $node->attributes ?? [] as $map )
 					$this->showDOM( $map, $offset+1 );
 				foreach( $node->childNodes as $child )
 					$this->showDOM( $child, $offset+1 );
 				break;
 			case XML_ATTRIBUTE_NODE:
-				remark( $o.$node->nodeName."->".$node->textContent );
+				$this->remark( $o.$node->nodeName."->".$node->textContent );
 				break;
 			case XML_TEXT_NODE:
 				if(!(trim($node->nodeValue ?? '') == ""))
-					remark( $o."#".$node->nodeValue );
+					$this->remark( $o."#".$node->nodeValue );
 				break;
 		}
 	}

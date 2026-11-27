@@ -220,4 +220,11 @@ class PagingTest extends BaseCase
 		$this->paging->setOption( 'text_first', '' );
 		$this->paging->build( 100, 10, 50 );
 	}
+
+	public function testBuildWithInvalidCoverageThrowsException(): void
+	{
+		$this->expectException( 'InvalidArgumentException' );
+		$this->paging->setOption( 'coverage', 'many' );
+		$this->paging->build( 100, 10, 50 );
+	}
 }

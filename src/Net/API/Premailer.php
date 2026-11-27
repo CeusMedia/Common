@@ -68,7 +68,7 @@ use RuntimeException;
  */
 class Premailer
 {
-	protected const ENDPOINT = 'https://premailer.dialect.ca/api/0.1/documents';
+	protected const string ENDPOINT = 'https://premailer.dialect.ca/api/0.1/documents';
 
 	protected ?SimpleCacheInterface $cache	= NULL;
 

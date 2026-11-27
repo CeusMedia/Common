@@ -125,9 +125,11 @@ class FeedIdentifier
 
 		//  --  RSS  --  //
 		$rss	= $xpath->query( "//rss/@version" );
+		if( FALSE === $rss )
+			throw new Exception( 'XPath query for RSS version failed' );
 		if( $rss->length ){
 			$this->type		= "RSS";
-			$this->version	= (string) $rss->item( 0 )->nodeValue;
+			$this->version	= (string) $rss->item( 0 )?->nodeValue;
 			return TRUE;
 		}
 

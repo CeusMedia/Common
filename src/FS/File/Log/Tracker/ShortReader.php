@@ -45,12 +45,11 @@ use RuntimeException;
 class ShortReader extends LogShortReader
 {
 	/*	@var		array		$data			Array of Data from parsed Lines */
+	#[\Override]
 	protected array $data		= [];
 
-	/*	@var		string		$skip			Remote Address to skip (own Requests) */
-	protected string $skip;
-
 	/*	@var		boolean		$isOpen			Internal status */
+	#[\Override]
 	protected bool $isOpen 		= FALSE;
 
 	/**
@@ -60,10 +59,9 @@ class ShortReader extends LogShortReader
 	 *	@param		string		$skip			Remote Address to skip (own Requests)
 	 *	@return		void
 	 */
-	public function __construct( string $uri, string $skip = "" )
+	public function __construct( string $uri, protected string $skip = "" )
 	{
 		parent::__construct( $uri );
-		$this->skip	= $skip;
 	}
 
 	/**
@@ -107,6 +105,7 @@ class ShortReader extends LogShortReader
 	 *	@access		public
 	 *	@return		array
 	 */
+	#[\Override]
 	public function getData(): array
 	{
 		if( !$this->isOpen )

@@ -64,7 +64,7 @@ class ArgumentParserTest extends BaseCase
 		$parser	= new ArgumentParser();
 		global $argv;
 		$argv = ['a', 'bc', 'def', 'opt1=val1', 'opt2=val2'];
-		$parser->parseArguments();
+		self::assertSame( ['Method CeusMedia\\Common\\CLI\\ArgumentParser::parseArguments() is deprecated, use ::parse() or ::parseFromCurrentCall() instead'], self::catchDeprecations( static fn() => $parser->parseArguments() ) );
 		self::assertEquals( ['bc', 'def'], $parser->get( 'commands' ) );
 		self::assertEquals( ['opt1' => 'val1', 'opt2' => 'val2'], $parser->get( 'parameters' ) );
 	}
@@ -75,8 +75,29 @@ class ArgumentParserTest extends BaseCase
 		$parser->addShortCut( 'o', 'opt1');
 		global $argv;
 		$argv = ['a', 'bc', 'def', 'o=val1', 'opt2=val2'];
-		$parser->parseArguments();
+		self::assertSame( ['Method CeusMedia\\Common\\CLI\\ArgumentParser::parseArguments() is deprecated, use ::parse() or ::parseFromCurrentCall() instead'], self::catchDeprecations( static fn() => $parser->parseArguments() ) );
 		self::assertEquals( ['bc', 'def'], $parser->get( 'commands' ) );
 		self::assertEquals( ['opt1' => 'val1', 'opt2' => 'val2'], $parser->get( 'parameters' ) );
+	}
+
+	/**
+	 *	Calls a function and returns the messages of deprecations triggered by it.
+	 *	@param		callable		$function
+	 *	@return		string[]
+	 */
+	public static function catchDeprecations( callable $function ): array
+	{
+		$messages	= [];
+		set_error_handler( static function( int $level, string $message ) use ( &$messages ): bool {
+			$messages[]	= $message;
+			return TRUE;
+		}, E_DEPRECATED | E_USER_DEPRECATED );
+		try{
+			$function();
+		}
+		finally{
+			restore_error_handler();
+		}
+		return $messages;
 	}
 }

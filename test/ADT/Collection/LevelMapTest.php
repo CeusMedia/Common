@@ -15,8 +15,6 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\ADT\Collection;
 
 use CeusMedia\Common\ADT\Collection\LevelMap;
-use CeusMedia\Common\Alg\Time\Clock;
-use CeusMedia\Common\CLI;
 use CeusMedia\CommonTest\BaseCase;
 
 /**
@@ -270,18 +268,6 @@ class LevelMapTest extends BaseCase
 		$this->expectException( 'InvalidArgumentException' );
 		$this->map->set( "", "" );
 	}
-
-/*	//  this disabled snippet exists to measure performance of ::get
-	public function testGet_performance(): void
-	{
-		$clock	= new Clock();
-		for($i=0; $i<1000000; $i++)
-			$this->map->get( 'level1' );
-
-		$time	= $clock->stop(3, 0);
-		CLI::out( 'LevelMap::get@Performance: '.$time.'ms' );
-		$this->markTestIncomplete( 'LevelMap::get@Performance: '.$time.'ms' );
-	}*/
 
 	/**
 	 *	Setup for every Test.

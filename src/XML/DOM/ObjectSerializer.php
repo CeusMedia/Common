@@ -57,7 +57,7 @@ class ObjectSerializer
 	public static function serialize( mixed $object, string $encoding = "utf-8" ): string
 	{
 		$root	= new Node( "object" );
-		$root->setAttribute( 'class', addslashes( get_class( $object ) ) );
+		$root->setAttribute( 'class', addslashes( $object::class ) );
 		$vars	= get_object_vars( $object );
 		self::serializeVarsRec( $vars, $root );
 		$builder	= new Builder();
@@ -110,7 +110,7 @@ class ObjectSerializer
 				case 'object':
 					$child	= new Node( "object" );
 					$child->setAttribute( "name", (string) $key );
-					$child->setAttribute( "class", addslashes( get_class( $value ) ) );
+					$child->setAttribute( "class", addslashes( $value::class ) );
 					$vars	= get_object_vars( $value );
 					self::serializeVarsRec( $vars, $child );
 					$node->addChild( $child );

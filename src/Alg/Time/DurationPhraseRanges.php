@@ -69,7 +69,7 @@ class DurationPhraseRanges implements Countable
 	 */
 	public function addRange( string $from, string $label ): self
 	{
-		$from	= preg_replace_callback( $this->regExp, [$this, 'calculateSeconds'], $from );
+		$from	= preg_replace_callback( $this->regExp, fn( array $matches ): string => (string) $this->calculateSeconds( $matches ), $from );
 		$this->ranges[(int) $from]	= $label;
 		ksort( $this->ranges );
 		return $this;
@@ -80,6 +80,7 @@ class DurationPhraseRanges implements Countable
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->ranges );
@@ -96,16 +97,16 @@ class DurationPhraseRanges implements Countable
 	{
 		$value	= (int) $matches[1];
 		$format	= $matches[2];
-		switch( $format ){
-			case 's': 	return $value;
-			case 'm': 	return $value * 60;
-			case 'h': 	return $value * 60 * 60;
-			case 'D': 	return $value * 60 * 60 * 24;
-			case 'W': 	return $value * 60 * 60 * 24 * 7;
-			case 'M': 	return (int) floor( $value * 60 * 60 * 24 * 30.4375 );
-			case 'Y': 	return (int) floor( $value * 60 * 60 * 24 * 365.25 );
-		}
-		throw new Exception( 'Unknown date format "'.$format.'"' );
+		return match( $format ){
+			's' => $value,
+			'm' => $value * 60,
+			'h' => $value * 60 * 60,
+			'D' => $value * 60 * 60 * 24,
+			'W' => $value * 60 * 60 * 24 * 7,
+			'M' => (int) floor( $value * 60 * 60 * 24 * 30.4375 ),
+			'Y' => (int) floor( $value * 60 * 60 * 24 * 365.25 ),
+			default => throw new Exception( 'Unknown date format "'.$format.'"' ),
+		};
 	}
 
 	/**

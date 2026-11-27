@@ -51,10 +51,15 @@ class QueryParser
 	 *	@param		string		$separatorPairs		Separator Sign between Parameter Pairs
 	 *	@param		string		$separatorPair		Separator Sign between Key and Value
 	 *	@return		array
+	 *	@throws		InvalidArgumentException	if a separator is empty or query is invalid
 	 */
 	public static function toArray( string $query, string $separatorPairs = '&', string $separatorPair = '=' ): array
 	{
+		if( '' === $separatorPairs || '' === $separatorPair )
+			throw new InvalidArgumentException( 'Separators must not be empty' );
 		$list	= [];
+		//  separator between key and value, escaped for regular expression
+		$pattern	= '@^(\S+)'.preg_quote( $separatorPair, '@' ).'(\S*)$@U';
 		//  cut query into pairs
 		$pairs	= explode( $separatorPairs, $query );
 		//  iterate all pairs
@@ -62,7 +67,7 @@ class QueryParser
 			//  remove surrounding whitespace
 			$pair	= trim( $pair );
 			//  empty pair
-			if( !$pair )
+			if( '' === $pair )
 				//  skip to next
 				continue;
 
@@ -70,7 +75,6 @@ class QueryParser
 			$key		= $pair;
 			//  default, if no value attached
 			$value		= NULL;
-			$pattern	= '@^(\S+)'.$separatorPair.'(\S*)$@U';
 			//  separator sign found -> value attached
 			if( preg_match( $pattern, $pair ) ){
 				//  prepare matches array
@@ -83,17 +87,17 @@ class QueryParser
 				$value	= $matches[2][0];
 			}
 			//  is there a key at all ?
-			if( !preg_match( '@^[^'.$separatorPair.']@', $pair ) )
+			if( str_starts_with( $pair, $separatorPair ) )
 				//  no, key is empty
 				throw new InvalidArgumentException( 'Query is invalid.' );
 
 			//  key is ending on [] -> array
-			if( preg_match( "/\[\]$/", $key ) ){
+			if( str_ends_with( $key, '[]' ) ){
 				//  remove [] from key
-				$key	= preg_replace( "/\[\]$/", "", $key );
-				//  array for key is not yet set in list
-				if( !isset( $list[$key] ) )
-					//  set up array for key in list
+				$key	= substr( $key, 0, -2 );
+				//  array for key is not yet set in list (or key has been set as string before)
+				//  set up array for key in list
+				if( !isset( $list[$key] ) || !is_array( $list[$key] ) )
 					$list[$key]	= [];
 				//  add value for key in array in list
 				$list[$key][]	= $value;

@@ -89,6 +89,7 @@ class Tag implements Renderable
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();
@@ -197,6 +198,7 @@ class Tag implements Renderable
 		return $this->data[$key];
 	}
 
+	#[\Override]
 	public function render(): string
 	{
 		return $this->build();

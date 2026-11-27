@@ -50,8 +50,6 @@ class MapCreator
 	/**	@var		array			$errors		List of Errors */
 	protected array $errors			= [];
 
-	protected int $depth;
-
 	protected array $links			= [];
 
 	/**
@@ -60,9 +58,8 @@ class MapCreator
 	 *	@param		int			$depth			Number of Links followed in a Row
 	 *	@return		void
 	 */
-	public function __construct( int $depth = 10 )
+	public function __construct( protected int $depth = 10 )
 	{
-		$this->depth	= $depth;
 	}
 
 	/**

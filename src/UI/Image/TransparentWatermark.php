@@ -191,11 +191,19 @@ class TransparentWatermark
 
 				// search RGB values of stamp image pixel
 				$indexStamp	= imagecolorat( $this->stampImage, $x, $y );
+				if( FALSE === $indexStamp ){
+					$this->errorMsg = 'Reading color of stamp image pixel failed.';
+					return FALSE;
+				}
 				$rgbStamp	= imagecolorsforindex( $this->stampImage, $indexStamp );
 
 
 				// search RGB values of image pixel
 				$indexImage	= imagecolorat( $imageResource, $x+$leftStamp, $y+$topStamp );
+				if( FALSE === $indexImage ){
+					$this->errorMsg = 'Reading color of image pixel failed.';
+					return FALSE;
+				}
 				$rgbImage=imagecolorsforindex( $imageResource, $indexImage );
 
 				$randomizer = 0;
@@ -250,9 +258,6 @@ class TransparentWatermark
 		$width		= $imageInfos[0];
 		$height		= $imageInfos[1];
 		$type		= $imageInfos[2];
-
-		if( $this->stampImage )
-			imagedestroy( $this->stampImage );
 
 		$this->stampImage = $this->readImage( $stampFile, $type );
 

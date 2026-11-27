@@ -28,15 +28,11 @@ use Exception;
  */
 class BackupCleaner
 {
-	protected string $path;
-	protected string $prefix;
 	protected string $ext;
 	protected string $vault		= '';
 
-	public function __construct( string $path, string $prefix, string $ext )
+	public function __construct( protected string $path, protected string $prefix, string $ext )
 	{
-		$this->path			= $path;
-		$this->prefix		= $prefix;
 		$this->ext			= ltrim( $ext, '.' );
 	}
 
@@ -81,10 +77,8 @@ class BackupCleaner
 			$year	= (int) date( "Y", $time );
 			$month	= (int)	date( "m", $time );
 			$day	= (int) date( "d", $time );
-			if( !isset( $dates[$year] ) )
-				$dates[$year]	= [];
-			if( !isset( $dates[$year][$month] ) )
-				$dates[$year][$month]	= [];
+			$dates[$year] ??= [];
+			$dates[$year][$month] ??= [];
 			$dates[$year][$month][$day]	= $date;
 			ksort( $dates[$year][$month] );
 			ksort( $dates[$year] );

@@ -41,9 +41,6 @@ namespace CeusMedia\Common\ADT\Tree\Menu;
  */
 class Item extends Collection
 {
-	/**	@var		string		$url			URL of Item Link */
-	public string $url;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -52,10 +49,9 @@ class Item extends Collection
 	 *	@param		array		$attributes		Array of Item Attributes (classItem,classLink,classList)
 	 *	@return		void
 	 */
-	public function __construct( string $url, string $label, array $attributes = [] )
+	public function __construct( public string $url, string $label, array $attributes = [] )
 	{
 		parent::__construct( $label, $attributes );
-		$this->url			= $url;
 	}
 
 	/**
@@ -84,6 +80,7 @@ class Item extends Collection
 	 *	@access		public
 	 *	@return		array
 	 */
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

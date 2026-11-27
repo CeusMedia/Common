@@ -127,4 +127,35 @@ class CreatorTest extends BaseCase
 		$gdObject	= $this->creator->getResource();
 		self::assertIsObject( $gdObject );
 	}
+
+	public function testCreateWithInvalidSizeThrowsException(): void
+	{
+		$this->expectException( \InvalidArgumentException::class );
+		( new Creator() )->create( 0, 10 );
+	}
+
+	public function testCreateWithInvalidColorThrowsException(): void
+	{
+		$this->expectException( \InvalidArgumentException::class );
+		( new Creator() )->create( 10, 10, 256 );
+	}
+
+	public function testCreateWithInvalidAlphaThrowsException(): void
+	{
+		$this->expectException( \InvalidArgumentException::class );
+		( new Creator() )->create( 10, 10, 255, 255, 255, 128 );
+	}
+
+	public function testLoadImageWithBrokenFileThrowsException(): void
+	{
+		$file	= tempnam( sys_get_temp_dir(), 'creator' ).'.png';
+		file_put_contents( $file, 'no image' );
+		try{
+			$this->expectException( \RuntimeException::class );
+			@( new Creator() )->loadImage( $file );
+		}
+		finally{
+			unlink( $file );
+		}
+	}
 }

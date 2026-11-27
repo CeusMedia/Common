@@ -52,6 +52,7 @@ class Dynamic extends Abstraction
 		return $this;
 	}
 
+	#[\Override]
 	protected function handleRequest( string $request ): string
 	{
 		if( NULL === $this->scriptFile || 0 === strlen( trim( $this->scriptFile ) ) )

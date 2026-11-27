@@ -11,6 +11,7 @@ namespace CeusMedia\CommonTest\UI;
 
 use CeusMedia\Common\UI\DevOutput;
 use CeusMedia\CommonTest\BaseCase;
+use DOMDocument;
 
 /**
  *	TestUnit of UI_DevOutput.
@@ -19,6 +20,9 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class DevOutputTest extends BaseCase
 {
+	/**	@var	string		$defaultChannel		Default channel before test */
+	protected string $defaultChannel;
+
 	/**
 	 *	Setup for every Test.
 	 *	@access		public
@@ -26,6 +30,7 @@ class DevOutputTest extends BaseCase
 	 */
 	public function setUp(): void
 	{
+		$this->defaultChannel	= DevOutput::$defaultChannel;
 	}
 
 	/**
@@ -35,6 +40,7 @@ class DevOutputTest extends BaseCase
 	 */
 	public function tearDown(): void
 	{
+		DevOutput::$defaultChannel	= $this->defaultChannel;
 	}
 
 	/**
@@ -44,10 +50,17 @@ class DevOutputTest extends BaseCase
 	 */
 	public function testIndentSign()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= DevOutput::indentSign();
-		self::assertEquals( $assertion, $creation );
+		$output		= new DevOutput( DevOutput::CHANNEL_TEXT );
+		self::assertEquals( '', $output->indentSign( 0 ) );
+		self::assertEquals( '  ', $output->indentSign( 1 ) );
+		self::assertEquals( '      ', $output->indentSign( 3 ) );
+		self::assertEquals( '---', $output->indentSign( 1, '-', 3 ) );
+		self::assertEquals( '....', $output->indentSign( 2, '.' ) );
+		self::assertEquals( '    ', $output->indentSign( 2, NULL, 2 ) );
+
+		$output		= new DevOutput( DevOutput::CHANNEL_HTML );
+		self::assertEquals( str_repeat( '&nbsp;', 6 ), $output->indentSign( 1 ) );
+		self::assertEquals( str_repeat( '&nbsp;', 2 ), $output->indentSign( 2, NULL, 1 ) );
 	}
 
 	/**
@@ -104,12 +117,12 @@ class DevOutputTest extends BaseCase
 	{
 		$output		= new DevOutput();
 		$assertion	= "[F] 3.1415926\n";
-		$creation	= $output->printMixed( (double) 3.1415926, 0, NULL, NULL, NULL, TRUE );
+		$creation	= $output->printMixed( (float) 3.1415926, 0, NULL, NULL, NULL, TRUE );
 		self::assertEquals( $assertion, $creation );
 
 		$output->setChannel( 'html' );
 		$assertion	= "[F] 3.1415926<br/>";
-		$creation	= $output->printMixed( (double) 3.1415926, 0, NULL, NULL, NULL, TRUE );
+		$creation	= $output->printMixed( (float) 3.1415926, 0, NULL, NULL, NULL, TRUE );
 		self::assertEquals( $assertion, $creation );
 	}
 
@@ -265,10 +278,10 @@ class DevOutputTest extends BaseCase
 	 */
 	public function testRemark()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= DevOutput::remark();
-		self::assertEquals( $assertion, $creation );
+		$output		= new DevOutput( DevOutput::CHANNEL_TEXT );
+		$this->expectOutputString( 'text 1text 2: a -> 1 | b -> 2 | 3' );
+		$output->remark( 'text 1' );
+		$output->remark( 'text 2', ['a' => 1, 'b' => '2', 3] );
 	}
 
 	/**
@@ -278,9 +291,39 @@ class DevOutputTest extends BaseCase
 	 */
 	public function testShowDOM()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= DevOutput::showDOM();
-		self::assertEquals( $assertion, $creation );
+		DevOutput::setDefaultChannel( DevOutput::CHANNEL_HTML );
+		$document	= new DOMDocument();
+		$document->loadXML( '<root a="1"><child>text</child>  <empty/></root>' );
+
+		$output		= new DevOutput( DevOutput::CHANNEL_HTML );
+		$this->expectOutputString( implode( [
+			'<br/>[root]',
+			'<br/>&nbsp;&nbsp;a->1',
+			'<br/>&nbsp;&nbsp;[child]',
+			'<br/>&nbsp;&nbsp;&nbsp;&nbsp;#text',
+			'<br/>&nbsp;&nbsp;[empty]',
+		] ) );
+		$output->showDOM( $document->documentElement );
+	}
+
+	/**
+	 *	Tests Method 'showDOM' on text channel.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testShowDOMTextChannel()
+	{
+		DevOutput::setDefaultChannel( DevOutput::CHANNEL_HTML );
+		$document	= new DOMDocument();
+		$document->loadXML( '<root a="1"><child>text</child></root>' );
+
+		$output		= new DevOutput( DevOutput::CHANNEL_TEXT );
+		$this->expectOutputString( implode( [
+			PHP_EOL.'[root]',
+			PHP_EOL.'  a->1',
+			PHP_EOL.'  [child]',
+			PHP_EOL.'    #text',
+		] ) );
+		$output->showDOM( $document->documentElement );
 	}
 }

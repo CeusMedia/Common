@@ -48,6 +48,6 @@ class Renderer
 		$list	= [];
 		foreach( $section->getFields() as $field )
 			$list[]	= $field->toString()."\r\n";
-		return join( $list );
+		return join( '', $list );
 	}
 }

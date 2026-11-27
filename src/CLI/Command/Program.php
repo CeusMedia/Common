@@ -46,11 +46,11 @@ use Exception;
  */
 abstract class Program
 {
-	public const EXIT_NO		= -1;
-	public const EXIT_OK		= 0;
-	public const EXIT_INIT		= 1;
-	public const EXIT_PARSE		= 2;
-	public const EXIT_RUN		= 4;
+	public const int EXIT_NO		= -1;
+	public const int EXIT_OK		= 0;
+	public const int EXIT_INIT		= 1;
+	public const int EXIT_PARSE		= 2;
+	public const int EXIT_RUN		= 4;
 
 	/**	@var	array			$arguments		Map of given Arguments */
 	protected array $arguments	= [];
@@ -137,9 +137,8 @@ abstract class Program
 
 	public function run( ?string $argumentString = NULL ): int
 	{
-		if( is_null( $argumentString ) )
-			//  get Argument String
-			$argumentString	= $this->getArgumentString();
+		//  get Argument String
+		$argumentString ??= $this->getArgumentString();
 		try{
 			//  parses Argument String
 			$this->parser->parse( $argumentString );

@@ -32,10 +32,12 @@ namespace CeusMedia\Common\Net\Site;
 
 use CeusMedia\Common\Alg\UnitFormater;
 use CeusMedia\Common\Net\Reader as NetReader;
-use DOMDocument;
+use Dom\HTMLDocument;
 use Exception;
 use InvalidArgumentException;
 use RuntimeException;
+use Uri\WhatWg\Url;
+use ValueError;
 
 /**
  *	Crawls and counts all internal Links of an URL.
@@ -49,7 +51,6 @@ use RuntimeException;
  */
 class Crawler
 {
-	protected string $baseUrl;
 	protected bool $crawled		= FALSE;
 	protected int $depth		= 10;
 	protected array $errors		= [];
@@ -64,6 +65,9 @@ class Crawler
 
 	/**	@var	string			$cookieFile		Temporary cookie file while crawling */
 	protected string $cookieFile	= '';
+
+	/**	@var		string|NULL		$charset		Character set of last read page, given by HTTP header Content-Type */
+	protected ?string $charset	= NULL;
 
 	public array $denied			= [
 		'pdf',
@@ -95,11 +99,10 @@ class Crawler
 	 *	@param		integer		$depth			Number of Links followed in a Row
 	 *	@return		void
 	 */
-	public function __construct( string $baseUrl, int $depth = 10 )
+	public function __construct( protected string $baseUrl, int $depth = 10 )
 	{
 		if( $depth < 1 )
 			throw new InvalidArgumentException( 'Depth must be at least 1.' );
-		$this->baseUrl	= $baseUrl;
 		$this->depth	= $depth;
 		$this->reader	= new NetReader( "empty" );
 		$this->reader->setUserAgent( "SiteCrawler/0.1" );
@@ -182,7 +185,7 @@ class Crawler
 						continue;
 					$document	= $this->getDocument( $content, $url );
 					foreach( $this->getLinksFromDocument( $document, $followWithLabelOnly, $url ) as $link => $label ){
-						$extension	= strtolower( pathinfo( (string) parse_url( $link, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+						$extension	= strtolower( pathinfo( (string) Url::parse( $link )?->getPath(), PATHINFO_EXTENSION ) );
 						if( '' !== $extension && in_array( $extension, $this->denied, TRUE ) )
 							continue;
 						$queue[]	= [$link, $level + 1];
@@ -203,38 +206,39 @@ class Crawler
 	/**
 	 *	Returns base URL for relative links of a document: its base element or the given page URL or the base URL of crawler.
 	 *	@access		protected
-	 *	@param		DOMDocument|NULL	$document		DOM Document of HTML page
+	 *	@param		HTMLDocument|NULL	$document		DOM Document of HTML page
 	 *	@param		string|NULL			$pageUrl		URL of HTML page
 	 *	@return		string
 	 */
-	protected function getBaseUrl( ?DOMDocument $document = NULL, ?string $pageUrl = NULL ): string
+	protected function getBaseUrl( ?HTMLDocument $document = NULL, ?string $pageUrl = NULL ): string
 	{
 		$url	= $pageUrl ?? $this->buildUrl( parse_url( $this->baseUrl ) ?: [] );
-		if( $document ){
-			$base	= $document->getElementsByTagName( "base" );
-			if( $base->length && '' !== trim( $base->item( 0 )->getAttribute( 'href' ) ) )
-				$url	= static::resolveUrl( $url, trim( $base->item( 0 )->getAttribute( 'href' ) ) );
-		}
+		$href	= trim( $document?->querySelector( 'base[href]' )?->getAttribute( 'href' ) ?? '' );
+		if( '' !== $href )
+			$url	= static::resolveUrl( $url, $href );
 		return $url;
 	}
 
 	/**
-	 *	Returns DOM Document of HTML Content.
+	 *	Returns DOM Document of HTML Content, parsed by the HTML5 parser like browsers do.
+	 *	The character set given by HTTP header Content-Type of the page takes precedence over meta tags,
+	 *	otherwise it is detected from the content (default: UTF-8).
 	 *	@access		protected
 	 *	@param		string		$content		HTML Content
 	 *	@param		string		$url			URL of HTML Page
-	 *	@return		DOMDocument
+	 *	@return		HTMLDocument
 	 */
-	protected function getDocument( string $content, string $url ): DOMDocument
+	protected function getDocument( string $content, string $url ): HTMLDocument
 	{
-		$document	= new DOMDocument();
-		$useErrors	= libxml_use_internal_errors( TRUE );
-		$loaded		= $document->loadHTML( $content );
-		libxml_clear_errors();
-		libxml_use_internal_errors( $useErrors );
-		if( !$loaded )
+		if( '' === trim( $content ) )
 			throw new RuntimeException( 'Error reading HTML.' );
-		return $document;
+		try{
+			return HTMLDocument::createFromString( $content, LIBXML_NOERROR, $this->charset );
+		}
+		catch( ValueError ){
+			//  unknown character set in HTTP header: detect from content
+			return HTMLDocument::createFromString( $content, LIBXML_NOERROR );
+		}
 	}
 
 	/**
@@ -263,6 +267,7 @@ class Crawler
 				CURLOPT_COOKIEFILE		=> $this->cookieFile,
 			] );
 			$contentType	= strtolower( trim( (string) $this->reader->getInfo( 'content_type' ) ) );
+			$this->charset	= preg_match( '/;\s*charset=["\']?([\w.:-]+)/', $contentType, $matches ) ? $matches[1] : NULL;
 			return str_starts_with( $contentType, 'text/html' ) ? $content : '';
 		}
 		catch( RuntimeException $e ){
@@ -286,25 +291,25 @@ class Crawler
 	/**
 	 *	Parses a HTML Document and returns extracted Link URLs, resolved to absolute URLs without fragments.
 	 *	@access		protected
-	 *	@param		DOMDocument	$document		DOM Document of HTML Content
+	 *	@param		HTMLDocument	$document	DOM Document of HTML Content
 	 *	@param		boolean		$onlyWithLabel	Flag: note only links with label
 	 *	@param		string|NULL	$pageUrl		URL of HTML page, to resolve relative links
 	 *	@return		array<string,string>		Map of URLs and labels
 	 */
-	protected function getLinksFromDocument( DOMDocument $document, bool $onlyWithLabel = FALSE, ?string $pageUrl = NULL ): array
+	protected function getLinksFromDocument( HTMLDocument $document, bool $onlyWithLabel = FALSE, ?string $pageUrl = NULL ): array
 	{
 		$baseUrl	= $this->getBaseUrl( $document, $pageUrl );
 		$links		= [];
 		foreach( $document->getElementsByTagName( "a" ) as $node ){
-			$ref	= trim( $node->getAttribute( 'href' ) );
+			$ref	= trim( $node->getAttribute( 'href' ) ?? '' );
 			if( '' === $ref || preg_match( "@^(#|mailto:|javascript:|tel:|data:)@i", $ref ) )
 				continue;
 			$url	= static::resolveUrl( $baseUrl, $ref );
 			if( !preg_match( "@^https?://@i", $url ) )
 				continue;
-			$label	= trim( strip_tags( $node->nodeValue ?? '' ) );
+			$label	= trim( $node->textContent ?? '' );
 			if( $node->hasAttribute( 'title' ) )
-				$label	= trim( strip_tags( $node->getAttribute( 'title' ) ) );
+				$label	= trim( strip_tags( $node->getAttribute( 'title' ) ?? '' ) );
 			if( $onlyWithLabel && !strlen( $label ) )
 				continue;
 			$links[$url]	= $label;
@@ -322,49 +327,11 @@ class Crawler
 	 */
 	public static function resolveUrl( string $baseUrl, string $ref ): string
 	{
-		$ref	= (string) preg_replace( '/#.*$/', '', $ref );
-		if( preg_match( '@^[a-z][a-z0-9+.-]*:@i', $ref ) )
-			return $ref;
-		$base	= parse_url( $baseUrl ) ?: [];
-		$prefix	= ( $base['scheme'] ?? 'http' ).'://';
-		if( str_starts_with( $ref, '//' ) )
-			return ( $base['scheme'] ?? 'http' ).':'.$ref;
-		if( !empty( $base['user'] ) )
-			$prefix	.= $base['user'].( !empty( $base['pass'] ) ? ':'.$base['pass'] : '' ).'@';
-		$prefix	.= ( $base['host'] ?? '' ).( !empty( $base['port'] ) ? ':'.$base['port'] : '' );
-		if( '' === $ref )
-			return $prefix.( $base['path'] ?? '/' ).( isset( $base['query'] ) ? '?'.$base['query'] : '' );
-		$query	= '';
-		if( str_contains( $ref, '?' ) ){
-			[$ref, $query]	= explode( '?', $ref, 2 );
-			$query	= '?'.$query;
-		}
-		if( '' === $ref )
-			$path	= $base['path'] ?? '/';
-		else if( str_starts_with( $ref, '/' ) )
-			$path	= $ref;
-		else{
-			$basePath	= $base['path'] ?? '/';
-			$path		= substr( $basePath, 0, (int) strrpos( $basePath, '/' ) + 1 ).$ref;
-		}
-		//  remove dot segments
-		$segments	= [];
-		foreach( explode( '/', $path ) as $segment ){
-			if( '.' === $segment )
-				continue;
-			if( '..' === $segment ){
-				if( count( $segments ) > 1 )
-					array_pop( $segments );
-				continue;
-			}
-			$segments[]	= $segment;
-		}
-		$path	= implode( '/', $segments );
-		if( str_ends_with( $ref, '/.' ) || str_ends_with( $ref, '/..' ) || '.' === $ref || '..' === $ref )
-			$path	.= '/';
-		if( !str_starts_with( $path, '/' ) )
-			$path	= '/'.$path;
-		return $prefix.$path.$query;
+		//  resolve like a browser does (WHATWG URL standard), using native URI extension
+		$url	= Url::parse( $ref, Url::parse( $baseUrl ) );
+		if( NULL === $url )
+			return (string) preg_replace( '/#.*$/', '', $ref );
+		return $url->withFragment( NULL )->toAsciiString();
 	}
 
 	/**

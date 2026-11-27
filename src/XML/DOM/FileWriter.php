@@ -44,18 +44,14 @@ use DOMException;
  */
 class FileWriter
 {
-	/**	@var		string			$fileName		URI of XML File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string			$fileName		URI of XML File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

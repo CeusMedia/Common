@@ -64,9 +64,12 @@ class Writer
 	 *	Returns name of current CSS File.
 	 *	@access		public
 	 *	@return		string
+	 *	@throws		RuntimeException	if no CSS file is set, yet
 	 */
 	public function getFileName(): string
 	{
+		if( NULL === $this->fileName )
+			throw new RuntimeException( 'No CSS file set yet' );
 		return $this->fileName;
 	}
 

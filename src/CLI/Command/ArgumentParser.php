@@ -45,12 +45,12 @@ use RuntimeException;
  */
 class ArgumentParser
 {
-	protected const STATUS_START				= 0;
-	protected const STATUS_READ_OPTION_KEY		= 1;
-	protected const STATUS_READ_OPTION_VALUE	= 2;
-	protected const STATUS_READ_ARGUMENT		= 3;
+	protected const int STATUS_START				= 0;
+	protected const int STATUS_READ_OPTION_KEY		= 1;
+	protected const int STATUS_READ_OPTION_VALUE	= 2;
+	protected const int STATUS_READ_ARGUMENT		= 3;
 
-	protected const STATUSES					= [
+	protected const array STATUSES					= [
 		self::STATUS_START,
 		self::STATUS_READ_OPTION_KEY,
 		self::STATUS_READ_OPTION_VALUE,

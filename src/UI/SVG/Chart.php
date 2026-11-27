@@ -96,7 +96,7 @@ class Chart
 	public function buildBarAcross( array $options = [] ): void
 	{
 		$graph = new BarAcross( $this );
-		$this->content	.= $this->buildComponent( $graph, $options );
+		$this->buildComponent( $graph, $options );
 	}
 
 	/**
@@ -106,23 +106,26 @@ class Chart
 	 *	The following options are also implemented in this function:<br>
 	 *	* legend - If set, a legend is also generated. The value is also an array passed to the
 	 *	{@link Chart::makeLegend()} function.
+	 *	The graph (and the legend, if enabled) is appended to the SVG document content.
 	 *	@access		protected
-	 *	@param		object		$graph        Class to use
-	 *	@param		array		$options      Options, passed to the chart class
-	 *	@return		string		SVG code
+	 *	@param		BarAcross|PieGraph	$graph        Class to use
+	 *	@param		array				$options      Options, passed to the chart class
+	 *	@return		string				SVG code of graph (without legend)
 	 */
-	protected function buildComponent( object $graph, array $options = [] ): string
+	protected function buildComponent( BarAcross|PieGraph $graph, array $options = [] ): string
 	{
 		if( !$this->data )
 			throw new RuntimeException( 'No data set' );
 
 		$graph->options = $options;
-		$this->content  = $graph->build( $options );
+		$component		= $graph->build( $options );
+		$this->content	.= $component;
 
 		if( isset( $graph->options["legend"] ) && $graph->options["legend"] ){
+			//  appends legend to SVG document content
 			$this->makeLegend( $graph->options["legend"] );
 		}
-		return $this->content;
+		return $component;
 	}
 
 	/**
@@ -134,7 +137,7 @@ class Chart
 	public function buildPieGraph( array $options = [] ): void
 	{
 		$graph = new PieGraph( $this );
-		$this->content	.= $this->buildComponent( $graph, $options );
+		$this->buildComponent( $graph, $options );
 	}
 
 	/**

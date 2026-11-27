@@ -91,12 +91,15 @@ class ReaderTest extends BaseCase
 	 */
 	public function testRead()
 	{
-//		$this->markTestIncomplete( 'Incomplete Test' );
 		$filename	= dirname( __FILE__ ).'/valid.json';
 		$reader		= new Reader( $filename );
 		$assertion	= $this->dataValid;
 		$creation	= $reader->read();
 		self::assertEquals( $assertion, $creation );
+
+		$assertion	= (array) $this->dataValid;
+		$creation	= $reader->read( TRUE );
+		self::assertSame( $assertion, $creation );
 	}
 
 	/**

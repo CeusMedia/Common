@@ -43,18 +43,14 @@ use CeusMedia\Common\ADT\JSON\Encoder as JsonEncoder;
  */
 class Writer
 {
-	/**	@var		string		$fileName		File Name of Log File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of Log File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

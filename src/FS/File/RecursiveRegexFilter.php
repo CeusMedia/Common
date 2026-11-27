@@ -53,27 +53,20 @@ class RecursiveRegexFilter extends RegexIterator
 	/**	@var	int					$numberScanned	Number of scanned Files */
 	protected int $numberScanned	= 0;
 
-	/**	@var	string				filePattern		Regular Expression to match with File Name */
-	private string $filePattern;
-
-	/**	@var	string				$contentPattern	Regular Expression to match with File Content */
-	private ?string $contentPattern;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$path			Path to search in
 	 *	@param		string		$filePattern	Regular Expression to match with File Name
+	 *	@param		string|NULL	$contentPattern	Regular Expression to match with File Content
 	 *	@return		void
 	 */
-	public function __construct( string $path, string $filePattern, ?string $contentPattern = NULL )
+	public function __construct( string $path, private readonly string $filePattern, private readonly ?string $contentPattern = NULL )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
 		$this->numberScanned	= 0;
 		$this->numberFound		= 0;
-		$this->filePattern		= $filePattern;
-		$this->contentPattern	= $contentPattern;
 		parent::__construct(
 			new RecursiveIteratorIterator(
 				new RecursiveDirectoryIterator(
@@ -81,7 +74,7 @@ class RecursiveRegexFilter extends RegexIterator
 					0
 				)
 			),
-			$filePattern,
+			$this->filePattern,
 			parent::MATCH
 		);
 	}
@@ -91,6 +84,7 @@ class RecursiveRegexFilter extends RegexIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		$this->numberScanned++;
@@ -133,6 +127,7 @@ class RecursiveRegexFilter extends RegexIterator
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function rewind(): void
 	{
 		$this->numberFound		= 0;

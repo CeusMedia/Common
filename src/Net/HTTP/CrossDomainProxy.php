@@ -34,6 +34,7 @@ namespace CeusMedia\Common\Net\HTTP;
 
 use CeusMedia\Common\Env;
 use Exception;
+use InvalidArgumentException;
 
 /**
  *	Proxy for Cross Domain Requests to bypass JavaScript's same origin policy.
@@ -49,17 +50,8 @@ use Exception;
  */
 class CrossDomainProxy
 {
-	/**	@var		string		$url				URL of Service Request */
-	protected string $url;
-
-	/**	@var		string|NULL		$username			Username of HTTP Basic Authentication */
-	protected ?string $username	= NULL;
-
 	/**	@var		bool			$verifySsl			Flag: verify TLS certificate and host of service, default: yes */
 	protected bool $verifySsl	= TRUE;
-
-	/**	@var		string|NULL		$password			Password of HTTP Basic Authentication */
-	protected ?string $password	= NULL;
 
 	/**
 	 *	Constructor.
@@ -69,11 +61,8 @@ class CrossDomainProxy
 	 *	@param		string|NULL		$password			Password of HTTP Basic Authentication
 	 *	@return		void
 	 */
-	public function __construct( string $url, ?string $username = NULL , ?string $password = NULL )
+	public function __construct( protected string $url, protected ?string $username = NULL, #[\SensitiveParameter] protected ?string $password = NULL )
 	{
-		$this->url		= $url;
-		$this->username	= $username;
-		$this->password	= $password;
 	}
 
 	/**
@@ -101,10 +90,13 @@ class CrossDomainProxy
 	 *	@param		bool			$throwException		Check Service Response for Exception and throw a found Exception further
 	 *	@param		bool			$verifySsl			Flag: verify TLS certificate and host of service, default: yes
 	 *	@return		string|bool
+	 *	@throws		InvalidArgumentException	if URL is empty
 	 *	@throws		Exception
 	 */
-	public static function requestUrl( string $url, ?string $username = NULL, ?string $password = NULL, bool $throwException = FALSE, bool $verifySsl = TRUE ): bool|string
+	public static function requestUrl( string $url, ?string $username = NULL, #[\SensitiveParameter] ?string $password = NULL, bool $throwException = FALSE, bool $verifySsl = TRUE ): bool|string
 	{
+		if( '' === $url )
+			throw new InvalidArgumentException( 'URL must not be empty' );
 		//  open cURL Handler
 		$curl	= curl_init();
 		//  verify peer and host, unless disabled
@@ -140,8 +132,7 @@ class CrossDomainProxy
 
 		//  get Service Response
 		$response	= curl_exec( $curl );
-		//  close cURL Handler
-		curl_close( $curl );
+		unset( $curl );
 
 		//  check Response for Exception
 		if( $throwException && is_string( $response ) ){

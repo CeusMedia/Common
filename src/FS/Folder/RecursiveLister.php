@@ -56,6 +56,7 @@ class RecursiveLister extends Lister
 	 *	@access		public
 	 *	@return		FilterIterator
 	 */
+	#[\Override]
 	public function getList(): FilterIterator
 	{
 		if( $this->pattern )
@@ -82,6 +83,7 @@ class RecursiveLister extends Lister
 	 *	@param		string		$pattern			RegEx Pattern to match with File Name
 	 *	@return		FilterIterator
 	 */
+	#[\Override]
 	public static function getFileList( string $path, ?string $pattern = NULL ): FilterIterator
 	{
 		$index	= new RecursiveLister( $path );
@@ -101,6 +103,7 @@ class RecursiveLister extends Lister
 	 *	@param		boolean		$stripDotEntries	Flag: strip Files and Folders starting with a Dot
 	 *	@return		FilterIterator
 	 */
+	#[\Override]
 	public static function getFolderList( string $path, ?string $pattern = NULL, bool $stripDotEntries = TRUE ): FilterIterator
 	{
 		$index	= new RecursiveLister( $path );
@@ -121,6 +124,7 @@ class RecursiveLister extends Lister
 	 *	@param		boolean		$stripDotEntries	Flag: strip Files and Folders starting with a Dot
 	 *	@return		FilterIterator
 	 */
+	#[\Override]
 	public static function getMixedList( string $path, ?string $pattern = NULL, bool $stripDotEntries = TRUE ): FilterIterator
 	{
 		$index	= new RecursiveLister( $path );

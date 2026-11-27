@@ -53,6 +53,7 @@ class DirectedAcyclicWeighted extends DirectedWeighted
 	 *	@return		Edge
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function addEdge( Node $source, Node $target, int $value = 1, bool $allowCycle = FALSE ): Edge
 	{
 		$edge	= $this->edgeSet->addEdge( $source, $target, $value );
@@ -71,6 +72,7 @@ class DirectedAcyclicWeighted extends DirectedWeighted
 	 *	@return		self
 	 *	@throws		Exception
 	 */
+ 	#[\Override]
  	public function removeEdge( Node $source, Node $target ): self
 	{
 		$value	= $this->getEdgeValue( $source, $target );

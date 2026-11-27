@@ -97,7 +97,7 @@ class Transformator
 		$proc	= new XSLTProcessor();
 		$proc->importStyleSheet( $xsl );
 		$result	= $proc->transformToXML( $xml );
-		if( FALSE === $result )
+		if( FALSE === $result || NULL === $result )
 			throw new RuntimeException( 'XSL transformation failed' );
 		return $result;
 	}

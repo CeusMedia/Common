@@ -47,18 +47,14 @@ class Writer
 	/**	@var		array			$list			List **/
 	protected array $list			= [];
 
-	/**	@var		string			$fileName		File Name of List, absolute or relative URI **/
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of List, absolute or relative URI
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

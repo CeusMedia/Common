@@ -45,9 +45,6 @@ use RuntimeException;
  */
 class Iterator extends FilterIterator
 {
-	/**	@var		 bool		$stripDotFiles		Flag: strip Files with leading Dot */
-	protected bool $stripDotFiles;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -55,11 +52,10 @@ class Iterator extends FilterIterator
 	 *	@param		bool		$stripDotFiles		Flag: strip Files with leading Dot
 	 *	@return		void
 	 */
-	public function __construct( string $path, bool $stripDotFiles = TRUE )
+	public function __construct( string $path, protected bool $stripDotFiles = TRUE )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
-		$this->stripDotFiles	= $stripDotFiles;
 		parent::__construct( new DirectoryIterator( $path ) );
 	}
 
@@ -68,6 +64,7 @@ class Iterator extends FilterIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		/** @var DirectoryIterator $iterator */

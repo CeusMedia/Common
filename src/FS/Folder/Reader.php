@@ -45,13 +45,10 @@ use RuntimeException;
  */
 class Reader
 {
-	public const SIZE_BYTE			= 1024 ** 0;
-	public const SIZE_KILOBYTE		= 1024 ** 1;
-	public const SIZE_MEGABYTE		= 1024 ** 2;
-	public const SIZE_GIGABYTE		= 1024 ** 3;
-
-	/**	@var		string		$folderName		Folder Name, relative or absolute */
-	protected string $folderName;
+	public const int SIZE_BYTE			= 1024 ** 0;
+	public const int SIZE_KILOBYTE		= 1024 ** 1;
+	public const int SIZE_MEGABYTE		= 1024 ** 2;
+	public const int SIZE_GIGABYTE		= 1024 ** 3;
 
 	/**
 	 *	Constructor.
@@ -59,9 +56,8 @@ class Reader
 	 *	@param		string		$folderName		Folder Name, relative or absolute
 	 *	@return		void
 	 */
-	public function __construct( string $folderName )
+	public function __construct( protected string $folderName )
 	{
-		$this->folderName = $folderName;
 	}
 
 	/**

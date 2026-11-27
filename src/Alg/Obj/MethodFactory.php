@@ -73,7 +73,7 @@ class MethodFactory
 	 *	Call set method with arguments on set object.
 	 *	@access		public
 	 *	@param		boolean			$checkMethod		Flag: check if methods exists by default, disable for classes using __call
-	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods (PHP 5.3.2+), default: no
+	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods, default: no
 	 *	@return		mixed			Result of called method
 	 *	@throws		ReflectionException
 	 */
@@ -154,7 +154,7 @@ class MethodFactory
 	 *	@param		array			$methodParameters	List of Parameters for Method Call
 	 *	@param		array			$classParameters	List of Parameters for Object Construction if Class is given
 	 *	@param		boolean			$checkMethod		Flag: check if methods exists by default, disable for classes using __call
-	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods (PHP 5.3.2+), default: no
+	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods, default: no
 	 *	@return		mixed			Result of called Method
 	 */
 /*	public static function staticCall( $mixed, string $methodName, array $methodParameters = [], array $classParameters = [], bool $checkMethod = TRUE, bool $allowProtected = FALSE )
@@ -173,7 +173,7 @@ class MethodFactory
 	 *	@param		array			$classParameters	List of Parameters for Object Construction
 	 *	@param		array			$methodParameters	List of Parameters for Method Call
 	 *	@param		boolean			$checkMethod		Flag: check if methods exists by default, disable for classes using __call
-	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods (PHP 5.3.2+), default: no
+	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods, default: no
 	 *	@return		mixed			Result of called Method
 	 *	@throws		ReflectionException
 	 *	@throws		RuntimeException
@@ -194,7 +194,7 @@ class MethodFactory
 	 *	@param		string			$methodName			Name of Method to call
 	 *	@param		array			$parameters			List of Parameters for Method Call
 	 *	@param		boolean			$checkMethod		Flag: check if methods exists by default, disable for classes using __call
-	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods (PHP 5.3.2+), default: no
+	 *	@param		boolean			$allowProtected		Flag: allow invoking protected and private methods, default: no
 	 *	@return		mixed			Result of called Method
 	 *	@throws		InvalidArgumentException			if no object is given
 	 *	@throws		BadMethodCallException				if an invalid Method is called
@@ -222,9 +222,10 @@ class MethodFactory
 				$parameters,
 			];
 		}
-		if( $allowProtected && version_compare( PHP_VERSION, '5.3.2' ) >= 0 )
-			//  @see http://php.net/manual/de/reflectionmethod.setaccessible.php
-			$method->setAccessible( TRUE );
+		if( !$allowProtected && !$method->isPublic() ){
+			$message	= 'Method '.$reflection->getName().'::'.$method->getName().' is not public';
+			throw new BadMethodCallException( $message );
+		}
 		//  if Method Parameters are set
 		if( $parameters )
 			//  invoke Method with Parameters

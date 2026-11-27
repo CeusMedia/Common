@@ -339,7 +339,7 @@ Rot13::encrypt( 'Hello' );                      // Uryyb
 
 ## HTML
 
-[`Alg\HtmlParser`](../api/Alg/HtmlParser.md) loads HTML into a DOM document and reads typical information:
+[`Alg\HtmlParser`](../api/Alg/HtmlParser.md) parses HTML like browsers do (HTML5 parser, `Dom\HTMLDocument`) and reads typical information:
 
 ```php
 use CeusMedia\Common\Alg\HtmlParser;
@@ -353,13 +353,18 @@ $parser->getDescription();                  // A small demo
 $parser->getKeywords();                     // ['php', 'demo', 'library']
 $parser->getStyleSheetUrls();               // ['style.css']
 $parser->getFavoriteIcon();                 // /favicon.ico
-$parser->getTagById( 'top' );               // DOMElement
+$parser->getTagById( 'top' );               // Dom\Element
 $parser->getTags( 'a', 'class', 'nav' );    // links with class "nav"
+$parser->getTagsBySelector( 'nav a[href]' ); // elements matching a CSS selector
+$parser->getTagsByXPath( '//html:a/@href' ); // XPath: HTML elements need the prefix html:
 $parser->getLanguage( FALSE );              // '' – no Content-Language meta tag
 ```
 
 The getters for title, description, keywords, language, icon and tag by ID throw a `RuntimeException` if nothing
 is found – pass `FALSE` to get an empty value instead.
+
+Without a character set given by a meta tag, the HTML is read as UTF-8. Parse errors are collected in
+`$parser->errors`. Element names are uppercase in `tagName` and `nodeName` (`A`), use `localName` for `a`.
 
 [`Alg\HtmlMetaTagReader`](../api/Alg/HtmlMetaTagReader.md) reads `name` and `http-equiv` meta tags from an HTML
 string without DOM:

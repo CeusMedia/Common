@@ -190,15 +190,19 @@ class Encoder
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of PHP File to be checked
 	 * 	@return		bool
+	 *	@throws		RuntimeException	if no outcode prefix is set
 	 */
 	public function isEncoded( string $fileName ): bool
 	{
+		$prefixLength	= strlen( $this->outcodePrefix );
+		if( 0 === $prefixLength )
+			throw new RuntimeException( 'No outcode prefix set' );
 		if( !file_exists( $fileName ) )
 			return FALSE;
 		$fp	= fopen( $fileName, "r" );
 		if( FALSE === $fp )
 			return FALSE;
-		$code	= fread( $fp, strlen( $this->outcodePrefix ) );
+		$code	= fread( $fp, $prefixLength );
 		fclose( $fp );
 		return $code === $this->outcodePrefix;
 	}

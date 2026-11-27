@@ -101,6 +101,7 @@ class Collection
 	 *	@access		public
 	 *	@param		bool		$asArray		Return Array instead of Dictionary
 	 *	@return		Dictionary|array
+	 *	@phpstan-return	($asArray is true ? array : Dictionary)
 	 */
 	public function getAttributes( bool $asArray = FALSE ): Dictionary|array
 	{

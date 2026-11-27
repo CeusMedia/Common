@@ -32,6 +32,7 @@ namespace CeusMedia\Common\Alg;
 
 use CeusMedia\Common\Alg\Crypt\PasswordStrength;
 use InvalidArgumentException;
+use Random\Randomizer as NativeRandomizer;
 use RuntimeException;
 use UnderflowException;
 
@@ -59,10 +60,22 @@ class Randomizer
 	public string $signs		= '.:_-+*=/\!§$%&(){}[]#@?~';
 
 	/**	@var		integer		$strength		Strength randomized String should have at least (-100 <= x <= 100) */
-	public int $strength		= 0;
+	public int $strength		= 0 {
+		set {
+			if( $value < -100 || $value > 100 )
+				throw new InvalidArgumentException( 'Strength must be between -100 and 100.' );
+			$this->strength	= $value;
+		}
+	}
 
 	/**	@var		integer		$maxTurns		Number of Turns to try to create a strong String */
-	public int $maxTurns		= 10;
+	public int $maxTurns		= 10 {
+		set {
+			if( $value < 1 )
+				throw new InvalidArgumentException( 'Number of turns must be at least 1.' );
+			$this->maxTurns	= $value;
+		}
+	}
 
 	/**	@var		boolean		$unique			Flag: every Sign may only appear once in randomized String */
 	public bool $unique			= TRUE;
@@ -131,44 +144,46 @@ class Randomizer
 	 */
 	protected function createString( int $length, string $pool ): string
 	{
-		$random	= [];
-		$input	= [];
-		for( $i=0; $i<strlen( $pool ); $i++ )
-			$input[] = $pool[$i];
+		//  cryptographically secure engine (Random\Engine\Secure)
+		$randomizer	= new NativeRandomizer();
+		$input		= $this->splitPool( $pool );
 
-		if( $this->unique ){
-			for( $i=0; $i<$length; $i++ ){
-				$key = array_rand( $input );
-				if( in_array( $input[$key], $random ) )
-					$i--;
-				else
-					$random[] = $input[$key];
-			}
+		//  every sign only once or pool is large enough: take signs of shuffled pool
+		if( $this->unique || $length <= count( $input ) ){
+			if( $this->unique )
+				$input	= array_values( array_unique( $input ) );
+			if( $length > count( $input ) )
+				throw new UnderflowException( 'Length must be lower than Number of usable Signs in "unique" Mode.' );
+			return implode( '', array_slice( $randomizer->shuffleArray( $input ), 0, $length ) );
 		}
-		else{
-			if( $length <= strlen( $pool ) ){
-				shuffle( $input );
-				$random	= array_slice( $input, 0, $length );
-			}
-			else{
-				for( $i=0; $i<$length; $i++ ){
-					$key = array_rand( $input );
-					$random[] = $input[$key];
-				}
-			}
-		}
-		return join( $random );
+		//  otherwise: pick signs independently
+		$random	= [];
+		for( $i=0; $i<$length; $i++ )
+			$random[]	= $input[$randomizer->getInt( 0, count( $input ) - 1 )];
+		return implode( '', $random );
+	}
+
+	/**
+	 *	Splits sign pool into list of (multibyte) characters.
+	 *	@access		protected
+	 *	@param		string		$pool			Sign Pool String
+	 *	@return		list<string>
+	 */
+	protected function splitPool( string $pool ): array
+	{
+		return preg_split( '//u', $pool, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
 	}
 
 	/**
 	 *	Builds and returns randomized string.
 	 *	@access		public
 	 *	@param		int			$length			Length of String to build
-	 *	@param		int			$strength		Strength to have at least (-100 <= x <= 100)
+	 *	@param		int			$strength		Strength to have at least (-100 <= x <= 100), default: configured strength
 	 *	@return		string
 	 */
 	public function get( int $length, int $strength = 0 ): string
 	{
+		$strength	= 0 !== $strength ? $strength : $this->strength;
 		//  Length is 0
 		if( $length < 1 )
 			throw new InvalidArgumentException( 'Length must greater than 0.' );
@@ -187,7 +202,7 @@ class Randomizer
 		if( !strlen( $pool ) )
 			throw new RuntimeException( 'No usable signs defined.' );
 		//  Pool is smaller than Length
-		if( $this->unique && $length >= strlen( $pool ) )
+		if( $this->unique && $length >= count( $this->splitPool( $pool ) ) )
 			throw new UnderflowException( 'Length must be lower than Number of usable Signs in "unique" Mode.' );
 
 		//  randomize String

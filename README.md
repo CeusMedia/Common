@@ -1,16 +1,17 @@
 # CeusMedia Common
 
-![Branch](https://img.shields.io/badge/Branch-1.1.x-blue?style=flat-square)
-![Release](https://img.shields.io/badge/Release-1.1.1-blue?style=flat-square)
-![PHP version](https://img.shields.io/badge/PHP-%5E8.3-blue?style=flat-square&color=777BB4)
-![PHPStan level](https://img.shields.io/badge/PHPStan_level-6-darkgreen?style=flat-square)
+![Branch](https://img.shields.io/badge/Branch-1.2.x-blue?style=flat-square)
+![Release](https://img.shields.io/badge/Release-1.2.0-blue?style=flat-square)
+![PHP version](https://img.shields.io/badge/PHP-%5E8.5-blue?style=flat-square&color=777BB4)
+![PHPStan level](https://img.shields.io/badge/PHPStan_level-8-darkgreen?style=flat-square)
+[![CI](https://img.shields.io/github/actions/workflow/status/CeusMedia/Common/ci.yml?branch=1.2.x&style=flat-square&label=CI)](https://github.com/CeusMedia/Common/actions/workflows/ci.yml)
 [![Monthly downloads](https://img.shields.io/packagist/dt/ceus-media/common.svg?style=flat-square)](https://packagist.org/packages/ceus-media/common)
 [![Package version](https://img.shields.io/packagist/v/ceus-media/common.svg?style=flat-square)](https://packagist.org/packages/ceus-media/common)
 [![License](https://img.shields.io/packagist/l/ceus-media/common.svg?style=flat-square)](https://packagist.org/packages/ceus-media/common)
 
 A comprehensive PHP library providing **400+ classes** for everyday development tasks — from file handling and network operations to CLI tools, data structures, and algorithms.
 
-Built for PHP 8.3: strict types, typed properties, parameter and return types throughout.
+Built for PHP 8.5: strict types, typed properties, parameter and return types throughout.
 
 ## At a Glance
 
@@ -31,7 +32,7 @@ Built for PHP 8.3: strict types, typed properties, parameter and return types th
 composer require ceus-media/common
 ```
 
-Requires **PHP 8.3+** and [PSR-16 Simple Cache](https://www.php-fig.org/psr/psr-16/).
+Requires **PHP 8.5+** and [PSR-16 Simple Cache](https://www.php-fig.org/psr/psr-16/).
 
 ## Quick Start
 
@@ -272,7 +273,7 @@ All development tasks are available as Composer scripts:
 
 ## Upgrading
 
-Version 1.1 requires PHP 8.3 and declares strict types in all classes. The compatibility layers for code written for 0.8.x and 0.9.x (`compat8.php`, `compat9.php`) have been removed in 1.1.0. See the guide page *Upgrading* in the manual (`doc/Manual/guide/upgrading.md`) and the [changelog](CHANGELOG.md) for all changes which may need changes in your code.
+Version 1.2 requires PHP 8.5 and uses its new language features: typed constants, property hooks, asymmetric visibility and more. Mostly code extending classes of the library needs changes. Version 1.1 requires PHP 8.3 and declares strict types in all classes. The compatibility layers for code written for 0.8.x and 0.9.x (`compat8.php`, `compat9.php`) have been removed in 1.1.0. See the guide page *Upgrading* in the manual (`doc/Manual/guide/upgrading.md`) and the [changelog](CHANGELOG.md) for all changes which may need changes in your code.
 
 ## Project Structure
 
@@ -341,4 +342,6 @@ Developed by [Christian Würker](https://ceusmedia.de/) at [CeusMedia](https://c
 
 See [CHANGELOG.md](CHANGELOG.md) for a detailed list of changes in each version, including breaking changes. Release downloads are available on the [GitHub Releases](https://github.com/CeusMedia/Common/releases) page.
 
-> **Version 1.1.x** — Current stable branch with PHP 8.3 support and modern PHP features.
+> **Version 1.2.x** — Current stable branch for PHP 8.5+, using its new language features.
+>
+> **Version 1.1.x** — Previous stable branch for PHP 8.3+, bug and security fixes only.

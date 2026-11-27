@@ -32,6 +32,7 @@ namespace CeusMedia\Common\Net\HTTP\Header\Field;
 
 use CeusMedia\Common\Net\HTTP\Header\Field as HeaderField;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Parser for HTTP Header Fields.
@@ -52,19 +53,21 @@ class Parser
 	 *	@param		string		$qualifiedValues			String of qualified values to decode
 	 *	@param		boolean		$sortByLength	Flag: assume longer key as more qualified for keys with same quality (default: FALSE)
 	 *	@return		array		Map of qualified values ordered by quality
+	 *	@throws		RuntimeException	if splitting the values fails
 	 */
 	public static function decodeQualifiedValues( string $qualifiedValues, bool $sortByLength = FALSE ): array
 	{
 		$pattern	= '/^(\S+)(?:;\s*q=(0(?:\.\d{1,3})?|1(?:\.0{1,3})?))?$/iU';
 		$parts		= preg_split( '/,\s*/', $qualifiedValues );
+		if( FALSE === $parts )
+			throw new RuntimeException( 'Splitting qualified values failed: '.preg_last_error_msg() );
 		$codes		= [];
 		foreach( $parts as $part )
 			if( preg_match ( $pattern, $part, $matches ) )
 				$codes[$matches[1]]	= isset( $matches[2] ) ? (float) $matches[2] : 1.0;
 		$map	= [];
 		foreach( $codes as $code => $quality ){
-			if( !isset( $map[(string)$quality] ) )
-				$map[(string)$quality]	= [];
+			$map[(string)$quality] ??= [];
 			$map[(string)$quality][strlen( (string) $code )]	= $code;
 			if( $sortByLength )
 				//  sort inner list by code length

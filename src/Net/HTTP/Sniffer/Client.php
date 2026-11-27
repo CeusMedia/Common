@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\Net\HTTP\Sniffer;
 
 use CeusMedia\Common\Env;
+use RuntimeException;
 
 /**
  *	Combination of different Sniffers for HTTP Request to determine all information about the Client.
@@ -86,7 +87,10 @@ class Client
 	 */
 	public function getLanguage( array $allowed ): string
 	{
-		return $this->language->getLanguage( $allowed  );
+		$language	= $this->language->getLanguage( $allowed );
+		if( NULL === $language )
+			throw new RuntimeException( 'No language could be determined' );
+		return $language;
 	}
 
 	/**
@@ -97,7 +101,10 @@ class Client
 	 */
 	public function getCharset( array $allowed ): string
 	{
-		return $this->charSet->getCharset( $allowed );
+		$charset	= $this->charSet->getCharset( $allowed );
+		if( NULL === $charset )
+			throw new RuntimeException( 'No character set could be determined' );
+		return $charset;
 	}
 
 	/**

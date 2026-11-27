@@ -17,7 +17,9 @@ namespace CeusMedia\CommonTest\Alg;
 
 use CeusMedia\Common\Alg\HtmlParser;
 use CeusMedia\CommonTest\BaseCase;
-use DOMDocument;
+use Dom\HTMLDocument;
+use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	TestUnit of HtmlParser.
@@ -62,7 +64,7 @@ class HtmlParserTest extends BaseCase
 		$document	= new HtmlParser();
 		$creation	= $document->getDocument();
 
-		self::assertInstanceOf( DOMDocument::class, $creation );
+		self::assertInstanceOf( HTMLDocument::class, $creation );
 	}
 
 	/**
@@ -111,11 +113,10 @@ class HtmlParserTest extends BaseCase
 	 */
 	public function testGetDocument()
 	{
-		$document	= new DOMDocument();
-		$document->loadHtmlFile( $this->fileName );
+		$document	= HTMLDocument::createFromFile( $this->fileName, LIBXML_NOERROR );
 
-		$assertion	= $document;
-		$creation	= $this->parser->getDocument();
+		$assertion	= $document->saveHtml();
+		$creation	= $this->parser->getDocument()->saveHtml();
 		self::assertEquals( $assertion, $creation );
 	}
 
@@ -378,7 +379,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'link';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$tags		= $this->parser->getTags( 'meta', 'name' );
@@ -388,7 +389,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'meta';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$tags		= $this->parser->getTags( 'link', 'rel', 'icon' );
@@ -398,7 +399,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'link';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= "icon";
@@ -420,7 +421,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'meta';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$tags		= $this->parser->getTagsByAttribute( 'http-equiv', 'content-language' );
@@ -430,7 +431,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'meta';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'de';
@@ -451,7 +452,7 @@ class HtmlParserTest extends BaseCase
 		self::assertTrue( $creation );
 
 		$assertion	= "ul";
-		$creation	= $tag->tagName;
+		$creation	= $tag->localName;
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= "id";
@@ -492,7 +493,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'meta';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 	}
 
@@ -503,7 +504,7 @@ class HtmlParserTest extends BaseCase
 	 */
 	public function testGetTagsByXPath()
 	{
-		$query		= "//meta[@name]";
+		$query		= "//html:meta[@name]";
 		$tags		= $this->parser->getTagsByXPath( $query );
 
 		$assertion	= 2;
@@ -511,7 +512,7 @@ class HtmlParserTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 
 		$assertion	= 'meta';
-		$creation	= $tags[0]->tagName;
+		$creation	= $tags[0]->localName;
 		self::assertEquals( $assertion, $creation );
 	}
 
@@ -576,13 +577,12 @@ class HtmlParserTest extends BaseCase
 	public function testParseHtml()
 	{
 		$html		= file_get_contents( $this->fileName );
-		$document	= new DOMDocument();
-		$document->loadHtml( $html );
+		$document	= HTMLDocument::createFromString( $html, LIBXML_NOERROR );
 
 		$parser		= new HtmlParser();
 		$parser->parseHtml( $html );
-		$assertion	= $document;
-		$creation	= $parser->getDocument();
+		$assertion	= $document->saveHtml();
+		$creation	= $parser->getDocument()->saveHtml();
 		self::assertEquals( $assertion, $creation );
 	}
 
@@ -593,13 +593,64 @@ class HtmlParserTest extends BaseCase
 	 */
 	public function testParseHtmlFile()
 	{
-		$document	= new DOMDocument();
-		$document->loadHtmlFile( $this->fileName );
+		$document	= HTMLDocument::createFromFile( $this->fileName, LIBXML_NOERROR );
 
 		$parser		= new HtmlParser();
 		$parser->parseHtmlFile( $this->fileName );
-		$assertion	= $document;
-		$creation	= $parser->getDocument();
+		$assertion	= $document->saveHtml();
+		$creation	= $parser->getDocument()->saveHtml();
 		self::assertEquals( $assertion, $creation );
+	}
+
+	public function testParseHtmlReadsUtf8WithoutMetaCharset(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<title>Über uns</title><meta name="description" content="Grüße">' );
+		self::assertSame( 'Über uns', $parser->getTitle() );
+		self::assertSame( 'Grüße', $parser->getDescription() );
+	}
+
+	public function testParseHtmlCollectsErrors(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<!DOCTYPE html><p><b>x</p></i>' );
+		self::assertNotNull( $parser->errors );
+		$parser->parseHtml( '<!DOCTYPE html><html><head><title>t</title></head><body></body></html>' );
+		self::assertNull( $parser->errors );
+	}
+
+	public function testGetTagsBySelector(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<nav><a href="a.html">a</a><a>b</a></nav><a href="c.html">c</a>' );
+		self::assertCount( 1, $parser->getTagsBySelector( 'nav a[href]' ) );
+		$this->expectException( InvalidArgumentException::class );
+		$parser->getTagsBySelector( 'a[' );
+	}
+
+	public function testGetTagsWithQuotesInValue(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<a title=\'say "hi"\'>1</a><a title="other">2</a>' );
+		self::assertSame( '1', $parser->getTags( 'a', 'title', 'say "hi"' )[0]->textContent );
+		self::assertSame( '2', $parser->getTags( 'a', 'title', 'say "hi"', '!=' )[0]->textContent );
+	}
+
+	public function testGetTagByIdIsNoXPathInjection(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<p id="a">a</p><p id="b">b</p>' );
+		self::assertFalse( $parser->hasTagById( "x' or '1'='1" ) );
+		$this->expectException( RuntimeException::class );
+		$parser->getTagById( "x' or '1'='1" );
+	}
+
+	public function testGetTagsByXPathNeedsPrefix(): void
+	{
+		$parser	= new HtmlParser();
+		$parser->parseHtml( '<a href="x.html">x</a>' );
+		self::assertCount( 0, $parser->getTagsByXPath( '//a' ) );
+		self::assertCount( 1, $parser->getTagsByXPath( '//html:a' ) );
+		self::assertSame( ['x.html'], $parser->getTagsByXPath( '//html:a/@href' ) );
 	}
 }

@@ -34,6 +34,7 @@ namespace CeusMedia\Common\FS\File;
 
 use Imagick;
 use ImagickException;
+use RuntimeException;
 
 /**
  *	Converts PDF files to image files.
@@ -83,7 +84,8 @@ class PdfToImage
 	 */
 	public function setOutputFormat( string $format = 'png' ): self
 	{
-		$this->im->setImageFormat( $format );
+		//  apply to loaded image, if any - otherwise format will be applied on loading
+		$this->im?->setImageFormat( $format );
 		$this->outputFormat	= $format;
 		return $this;
 	}
@@ -93,11 +95,12 @@ class PdfToImage
 	 *	@param		int		$height
 	 *	@return		self
 	 *	@throws		ImagickException
+	 *	@throws		RuntimeException	if no PDF has been loaded, yet
 	 */
 	//
 	public function setSize( int $width, int $height ): self
 	{
-		$this->im->thumbnailImage( $width, $height );
+		$this->getImageOrFail()->thumbnailImage( $width, $height );
 		return $this;
 	}
 
@@ -105,10 +108,22 @@ class PdfToImage
 	 *	@param		string		$fileName		Target image file name
 	 *	@return		void
 	 *	@throws		ImagickException
+	 *	@throws		RuntimeException	if no PDF has been loaded, yet
 	 */
 	public function write( string $fileName ): void
 	{
-		$this->im->writeImage( $fileName );
+		$this->getImageOrFail()->writeImage( $fileName );
+	}
+
+	/**
+	 *	@return		Imagick
+	 *	@throws		RuntimeException	if no PDF has been loaded, yet
+	 */
+	protected function getImageOrFail(): Imagick
+	{
+		if( NULL === $this->im )
+			throw new RuntimeException( 'No PDF loaded, yet' );
+		return $this->im;
 	}
 
 	/**

@@ -34,6 +34,7 @@ namespace CeusMedia\Common\UI\Image;
 
 use GdFont;
 use GdImage;
+use InvalidArgumentException;
 
 /**
  *	Basic Image Creation.
@@ -97,8 +98,22 @@ class Drawer
 		return imagefilledrectangle( $this->image, $x0, $y0, $x1, $y1, $color );
 	}
 
+	/**
+	 *	Allocates a color for the image.
+	 *	@access		public
+	 *	@param		int			$red		Red channel value (0-255)
+	 *	@param		int			$green		Green channel value (0-255)
+	 *	@param		int			$blue		Blue channel value (0-255)
+	 *	@param		int			$alpha		Alpha channel value (0-127)
+	 *	@return		int|NULL	Color identifier or NULL if color could not be allocated
+	 *	@throws		InvalidArgumentException if a channel value is out of range
+	 */
 	public function getColor( int $red, int $green, int $blue, int $alpha = 0 ): ?int
 	{
+		if( $red < 0 || $red > 255 || $green < 0 || $green > 255 || $blue < 0 || $blue > 255 )
+			throw new InvalidArgumentException( 'Color channel values must be between 0 and 255' );
+		if( $alpha < 0 || $alpha > 127 )
+			throw new InvalidArgumentException( 'Alpha value must be between 0 and 127' );
 		$color = imagecolorallocatealpha( $this->image, $red, $green, $blue, $alpha );
 		//  0 is a valid color (first color of palette images)
 		return FALSE === $color ? NULL : $color;

@@ -59,4 +59,22 @@ class ChartTest extends BaseCase
 		self::assertStringNotContainsString( '"readonly"', $script );
 		self::assertStringContainsString( '$("textarea[name=\u0022code\u0022]")', $script );
 	}
+
+	public function testBuildPieGraphAppendsGraphAndLegendOnce(): void
+	{
+		$chart	= new Chart( [new ChartData( 1, 'a' ), new ChartData( 2, 'b' )] );
+		$chart->buildPieGraph( ['legend' => TRUE] );
+		$content	= $chart->getContent();
+		self::assertSame( 2, substr_count( $content, '<path' ) );
+		//  one group for the graph, one for the legend
+		self::assertSame( 2, substr_count( $content, '<g' ) );
+	}
+
+	public function testBuildBarAcrossAppendsGraphOnce(): void
+	{
+		$chart	= new Chart( [new ChartData( 1, 'a' ), new ChartData( 2, 'b' )] );
+		$chart->buildBarAcross();
+		$html	= ( new BarAcross( $chart ) )->build( [] );
+		self::assertSame( $html, $chart->getContent() );
+	}
 }

@@ -45,6 +45,7 @@ use SplFileInfo;
  */
 class JsonExtended extends Json
 {
+	#[\Override]
 	protected function buildFileItem( SplFileInfo $entry ): array
 	{
 		$label		= htmlspecialchars( $entry->getFilename(), ENT_QUOTES, 'UTF-8' );
@@ -60,6 +61,7 @@ class JsonExtended extends Json
 		];
 	}
 
+	#[\Override]
 	protected function buildFolderItem( SplFileInfo $entry ): array
 	{
 		return [

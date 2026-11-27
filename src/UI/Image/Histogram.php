@@ -35,6 +35,8 @@ namespace CeusMedia\Common\UI\Image;
 
 use CeusMedia\Common\UI\Image;
 use Exception;
+use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Histogram image generator.
@@ -52,10 +54,10 @@ class Histogram
 	{
 		$image	= new Image();
 		$image->create( 256, 100 );
-		$drawer	= new Drawer( $image->getResource() );
+		$drawer	= new Drawer( $image->requireResource() );
 		$alpha	= $image->getColor( 255, 255, 255, 127 );
 		$drawer->fill( $alpha );
-		imagealphablending( $image->getResource(), TRUE );
+		imagealphablending( $image->requireResource(), TRUE );
 		$red	= $image->getColor( 255, 0, 0 );
 		$green	= $image->getColor( 0, 255, 0 );
 		$blue	= $image->getColor( 0, 0, 255 );
@@ -86,10 +88,13 @@ class Histogram
 	 *	@param		int			$colorG
 	 *	@param		int			$colorB
 	 *	@return		Image
+	 *	@throws		InvalidArgumentException if data is empty
 	 *	@throws		Exception
 	 */
 	public static function drawHistogram( array $data, int $colorR = 0, int $colorG = 0, int $colorB = 0 ): Image
 	{
+		if( [] === $data )
+			throw new InvalidArgumentException( 'Histogram data must not be empty' );
 		$max	= max( $data );
 		if( !$max )
 			throw new Exception( "Error: max 0" );
@@ -98,11 +103,11 @@ class Histogram
 			$data[$i]	= (int) round( $data[$i] / $max * 100 );
 		$image	= new Image();
 		$image->create( 256, 100 );
-		$drawer	= new Drawer( $image->getResource() );
+		$drawer	= new Drawer( $image->requireResource() );
 		$alpha	= $image->getColor( $colorR, $colorG, $colorB, 127 );
 		$drawer->fill( $alpha );
 		$color	= $image->getColor( $colorR, $colorG, $colorB );
-		imagealphablending( $image->getResource(), FALSE );
+		imagealphablending( $image->requireResource(), FALSE );
 		for($i=0; $i<256; $i++)
 			if( $data[$i] )
 				$drawer->drawLine( $i, 0, $i, $data[$i], $color );
@@ -120,7 +125,9 @@ class Histogram
 	{
 		$pixels		= $image->getWidth() * $image->getHeight();
 		if( $pixels > 2 * 1000 * 1000 && NULL !== $image->getFileName() ){
-			$tempFile	= sys_get_temp_dir().'/'.uniqid( 'histogram' ).'.image';
+			$tempFile	= tempnam( sys_get_temp_dir(), 'histogram' );
+			if( FALSE === $tempFile )
+				throw new RuntimeException( 'Temporary file could not be created.' );
 			$thumb	= new ThumbnailCreator( $image->getFileName(), $tempFile, 100 );
 			$thumb->thumbizeByLimit( 1000, 1000 );
 			$image	= new Image( $tempFile );
@@ -132,7 +139,7 @@ class Histogram
 			'g'	=> array_fill( 0, 256, 0 ),
 			'b'	=> array_fill( 0, 256, 0 ),
 		);
-		$resource	= $image->getResource();
+		$resource	= $image->requireResource();
 		$trueColor	= imageistruecolor( $resource );
 		for( $x=0; $x<$image->getWidth(); $x++ ){
 			for( $y=0; $y<$image->getHeight(); $y++ ){

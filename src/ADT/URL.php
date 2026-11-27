@@ -80,9 +80,20 @@ class URL implements Renderable, Stringable
 	}
 
 	/**
+	 *	Clones URL parts, so changes on a cloned URL do not affect the original.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function __clone()
+	{
+		$this->parts	= clone $this->parts;
+	}
+
+	/**
 	 *	Implements Stringable interface.
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->get();
@@ -96,7 +107,7 @@ class URL implements Renderable, Stringable
 	public static function create( ?string $url = NULL, URL|string|NULL $defaultUrl = NULL ): static
 	{
 		$className	= static::class;
-		return new $className( $url, $defaultUrl );
+		return new $className( $url ?? '', $defaultUrl );
 	}
 
 	/**
@@ -172,9 +183,9 @@ class URL implements Renderable, Stringable
 		if( is_string( $referenceUrl ) )
 			$referenceUrl	= new URL( $referenceUrl );
 		$url	= clone $referenceUrl;
-		$url->setPath( $this->parts->path );
-		$url->setQuery( $this->parts->query );
-		$url->setFragment( $this->parts->fragment );
+		$url->setPath( $this->parts->path ?? '' );
+		$url->setQuery( $this->parts->query ?? '' );
+		$url->setFragment( $this->parts->fragment ?? '' );
 		return $url->get();
 	}
 
@@ -223,7 +234,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getFragment(): string
 	{
-		return $this->parts->fragment;
+		return $this->parts->fragment ?? '';
 	}
 
 	/**
@@ -232,7 +243,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getHost(): string
 	{
-		return $this->parts->host;
+		return $this->parts->host ?? '';
 	}
 
 	/**
@@ -241,7 +252,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getPassword(): string
 	{
-		return $this->parts->pass;
+		return $this->parts->pass ?? '';
 	}
 
 	/**
@@ -250,7 +261,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getPath(): string
 	{
-		return $this->parts->path;
+		return $this->parts->path ?? '';
 	}
 
 	/**
@@ -268,7 +279,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getQuery(): string
 	{
-		return $this->parts->query;
+		return $this->parts->query ?? '';
 	}
 
 	/**
@@ -277,7 +288,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getScheme(): string
 	{
-		return $this->parts->scheme;
+		return $this->parts->scheme ?? '';
 	}
 
 	/**
@@ -286,7 +297,7 @@ class URL implements Renderable, Stringable
 	 */
 	public function getUsername(): string
 	{
-		return $this->parts->user;
+		return $this->parts->user ?? '';
 	}
 
 	/**
@@ -297,9 +308,9 @@ class URL implements Renderable, Stringable
 	 */
 	public function isAbsolute(): bool
 	{
-		$hasScheme		= strlen( $this->parts->scheme ) > 0;
-		$hasHost		= strlen( $this->parts->host ) > 0;
-		$hasPath		= strlen( $this->parts->path ) > 0;
+		$hasScheme		= '' !== ( $this->parts->scheme ?? '' );
+		$hasHost		= '' !== ( $this->parts->host ?? '' );
+		$hasPath		= '' !== ( $this->parts->path ?? '' );
 		return $hasScheme && $hasHost && $hasPath;
 	}
 
@@ -311,13 +322,14 @@ class URL implements Renderable, Stringable
 	 */
 	public function isRelative(): bool
 	{
-		return !$this->isAbsolute() && '' !== trim( $this->parts->path );
+		return !$this->isAbsolute() && '' !== trim( $this->parts->path ?? '' );
 	}
 
 	/**
 	 *	Implements Renderable interface.
 	 *	@return		string
 	 */
+	#[\Override]
 	public function render(): string
 	{
 		return $this->get();
@@ -365,7 +377,7 @@ class URL implements Renderable, Stringable
 	 *	@param		string		$password
 	 *	@return		static
 	 */
-	public function setAuth( string $username, string $password ): static
+	public function setAuth( string $username, #[\SensitiveParameter] string $password ): static
 	{
 		$this->setUsername( $username );
 		$this->setPassword( $password );
@@ -389,13 +401,13 @@ class URL implements Renderable, Stringable
 		return $this;
 	}
 
-	public function setHost( string $host, ?int $port = NULL, ?string $username = NULL, ?string $password = NULL ): static
+	public function setHost( string $host, ?int $port = NULL, ?string $username = NULL, #[\SensitiveParameter] ?string $password = NULL ): static
 	{
 		$this->parts->host	= $host;
 		if( NULL !== $port )
 			$this->setPort( $port );
 		if( NULL !== $username )
-			$this->setAuth( $username, $password );
+			$this->setAuth( $username, $password ?? '' );
 		return $this;
 	}
 
@@ -404,7 +416,7 @@ class URL implements Renderable, Stringable
 	 *	@param		string		$password
 	 *	@return		static
 	 */
-	public function setPassword( string $password ): static
+	public function setPassword( #[\SensitiveParameter] string $password ): static
 	{
 		$this->parts->pass	= $password;
 		return $this;
@@ -426,13 +438,11 @@ class URL implements Renderable, Stringable
 	 *	@param		string		$path
 	 *	@param		bool		$based		Flag: use base URL if set, default: no
 	 *	@return		static
+	 *	@throws		RangeException		if path leaves root by "../"
 	 */
 	public function setPath( string $path, bool $based = FALSE ): static
 	{
-		$path	= preg_replace( '@([^/]+/\.\./)@', '/', $path );
-		if( preg_match( '@\.\./@', $path ) )
-			throw new RangeException( 'Invalid `change dir up` (../)' );
-		$path	= '/'.ltrim( $path, '/' );
+		$path	= self::resolveParentSegments( ltrim( $path, '/' ) );
 		if( $based && $this->defaultUrl )
 			$path	= rtrim( $this->defaultUrl->getPath(), '/' ).$path;
 		$this->parts->path	= $path;
@@ -474,5 +484,30 @@ class URL implements Renderable, Stringable
 	{
 		$this->parts->user	= $username;
 		return $this;
+	}
+
+	/**
+	 *	Resolves "../" segments of a path. Segments "./" are kept, e.g. for relative URL "./".
+	 *	@param		string		$path		Path without leading slash
+	 *	@return		string		Path with leading slash
+	 *	@throws		RangeException		if path leaves root by "../"
+	 */
+	private static function resolveParentSegments( string $path ): string
+	{
+		$segments	= [];
+		$parts		= explode( '/', $path );
+		$last		= count( $parts ) - 1;
+		foreach( $parts as $nr => $segment ){
+			if( '..' !== $segment ){
+				$segments[]	= $segment;
+				continue;
+			}
+			if( [] === $segments )
+				throw new RangeException( 'Invalid `change dir up` (../)' );
+			array_pop( $segments );
+			if( $nr === $last )
+				$segments[]	= '';
+		}
+		return '/'.implode( '/', $segments );
 	}
 }

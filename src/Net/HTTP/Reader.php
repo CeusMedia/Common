@@ -32,7 +32,6 @@ namespace CeusMedia\Common\Net\HTTP;
 
 use CeusMedia\Common\Net\CURL;
 use CeusMedia\Common\Net\HTTP\Header\Section as HeaderSection;
-use CeusMedia\Common\Net\HTTP\Response\Decompressor as ResponseDecompressor;
 use CeusMedia\Common\Net\HTTP\Response\Parser as ResponseParser;
 use InvalidArgumentException;
 use RuntimeException;
@@ -114,18 +113,23 @@ class Reader
 			$curlOptions[CURLOPT_HTTPHEADER]	= array_map( static fn( $field ) => $field->toString(), $header->getFields() );
 		}
 		$this->applyCurlOptions( $curl, $curlOptions );
-		$response		= $curl->exec( TRUE, TRUE );
+		return $this->execute( $curl );
+	}
+
+	/**
+	 *	Executes request, stores cURL info and response headers and returns parsed response.
+	 *	The raw response is parsed as a whole, so status, headers and (binary) body are kept.
+	 *	@access		protected
+	 *	@param		CURL		$curl		cURL object of request
+	 *	@return		Response
+	 */
+	protected function execute( CURL $curl ): Response
+	{
+		$response		= ResponseParser::fromString( $curl->exec( TRUE, FALSE ) );
 		$this->curlInfo	= $curl->getInfo();
-		$this->responseHeaders	= $curl->getHeaders();
-		$response		= ResponseParser::fromString( $response );
-/*		$encodings	= $response->headers->getField( 'content-encoding' );
-		while( $encoding = array_pop( $encodings ) )
-		{
-			$decompressor	= new ResponseDecompressor;
-			$type			= $encoding->getValue();
-			$body			= $decompressor->decompressString( $response->getBody(), $type );
-		}
-		$response->setBody( $body );*/
+		$this->responseHeaders	= [];
+		foreach( $response->getHeaders() as $field )
+			$this->responseHeaders[$field->getName()][]	= (string) $field->getValue();
 		return $response;
 	}
 
@@ -147,7 +151,7 @@ class Reader
 	}
 
 	/**
-	 *	Returns value of a response header field of last GET request, case-insensitive.
+	 *	Returns value of a response header field of last request, case-insensitive.
 	 *	Values of repeated header fields are combined, separated by comma.
 	 *	@access		public
 	 *	@param		string		$key		Header field name, like Content-Type
@@ -182,20 +186,10 @@ class Reader
 			$curlOptions[CURLOPT_HTTPHEADER]	= array_map( static fn( $field ) => $field->toString(), $header->getFields() );
 		}
 		$this->applyCurlOptions( $curl, $curlOptions );
-
-		//  cURL hack (file upload identifier)
-		foreach( $data as $key => $value )
-			//  leading @ in field values
-			if( is_string( $value ) && substr( $value, 0, 1 ) == "@" )
-				//  need to be escaped
-				$data[$key]	= "\\".$value;
-
+		//  data is sent URL-encoded as string, so values with leading @ are never taken as file uploads
 		$curl->setOption( CURLOPT_POST, TRUE );
 		$curl->setOption( CURLOPT_POSTFIELDS, http_build_query( $data, '', "&" ) );
-
-		$response		= $curl->exec( TRUE, FALSE );
-		$this->curlInfo	= $curl->getInfo();
-		return ResponseParser::fromString( $response );
+		return $this->execute( $curl );
 	}
 
 	/**
@@ -205,7 +199,7 @@ class Reader
 	 *	@param		string		$password	Basic Auth Password
 	 *	@return		static
 	 */
-	public function setBasicAuth( string $username, string $password ): static
+	public function setBasicAuth( string $username, #[\SensitiveParameter] string $password ): static
 	{
 		$this->curl->setOption( CURLOPT_HTTPAUTH, CURLAUTH_BASIC );
 		$this->curl->setOption( CURLOPT_USERPWD, $username.":".$password );
@@ -246,7 +240,7 @@ class Reader
 	 *	@param		string|NULL		$auth		Username and password for proxy authentication
 	 *	@return		static
 	 */
-	public function setProxy( string $address, int $type = CURLPROXY_HTTP, ?string $auth = NULL ): static
+	public function setProxy( string $address, int $type = CURLPROXY_HTTP, #[\SensitiveParameter] ?string $auth = NULL ): static
 	{
 		$this->curl->setOption( CURLOPT_HTTPPROXYTUNNEL, TRUE );
 		$this->curl->setOption( CURLOPT_PROXY, $address );

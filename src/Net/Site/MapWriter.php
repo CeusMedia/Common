@@ -43,18 +43,14 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class MapWriter
 {
-	/**	@var		string		$fileName			File Name of Sitemap XML File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName			File Name of Sitemap XML File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

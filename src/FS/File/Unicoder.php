@@ -70,7 +70,7 @@ class Unicoder
 	{
 		if( !(!$force && self::isUnicode( $fileName ) ) ){
 			$string		= Editor::load( $fileName );
-			$encoded	= TextUnicoder::convertToUnicode( $string );
+			$encoded	= TextUnicoder::convertToUnicode( $string, $force );
 			return (bool) Editor::save( $fileName, $encoded );
 		}
 		return FALSE;

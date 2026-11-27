@@ -138,8 +138,7 @@ class Weighted
 	{
 		$value = 0;
 		if( $this->isEdge( $source, $target ) ) {
-			$edge	= $this->getEdge( $source, $target );
-			$value	= $edge->getEdgeValue();
+			$value	= $this->getEdge( $source, $target )?->getEdgeValue() ?? 0;
 		}
 		return $value;
 	}

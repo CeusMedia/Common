@@ -34,6 +34,7 @@ use CeusMedia\Common\Exception\NotSupported as NotSupportedException;
 use CeusMedia\Common\Net\HTTP\Request as Request;
 use CeusMedia\Common\Net\HTTP\Response as Response;
 use CeusMedia\Common\Net\HTTP\Response\Compressor as ResponseCompressor;
+use RuntimeException;
 
 /**
  *	Parser for HTTP Response containing Headers and Body.
@@ -109,9 +110,12 @@ class Sender
 	 *	@param		boolean		$andExit			Flag: after afterwards (default: no)
 	 *	@return		Response	Number of sent Bytes or exits if wished so
 	 *	@throws		NotSupportedException			if compression type is not supported
+	 *	@throws		RuntimeException				if no response has been set
 	 */
 	public function send( bool $sendLengthHeader = TRUE, bool $andExit = FALSE ): Response
 	{
+		if( NULL === $this->response )
+			throw new RuntimeException( 'No response set' );
 		$response	= clone( $this->response );
 
 		/*  --  COMPRESSION  --  */

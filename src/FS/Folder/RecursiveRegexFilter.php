@@ -47,18 +47,6 @@ use RuntimeException;
  */
 class RecursiveRegexFilter extends RegexIterator
 {
-	/**	@var		string		$pattern			Regular Expression to match with File Name */
-	protected string $pattern;
-
-	/**	@var		 bool		$showFiles			Flag: show Files */
-	protected bool $showFiles;
-
-	/**	@var		 bool		$showFolders		Flag: show Folders */
-	protected bool $showFolders;
-
-	/**	@var		 bool		$stripDotEntries	Flag: strip Files and Folder with leading Dot */
-	protected bool $stripDotEntries;
-
 	protected string $realPath;
 
 	protected int $realPathLength;
@@ -73,17 +61,13 @@ class RecursiveRegexFilter extends RegexIterator
 	 *	@param		bool		$stripDotEntries	Flag: strip Files and Folder with leading Dot
 	 *	@return		void
 	 */
-	public function __construct( string $path, string $pattern, bool $showFiles = TRUE, bool $showFolders = TRUE, bool $stripDotEntries = TRUE  )
+	public function __construct( string $path, protected string $pattern, protected bool $showFiles = TRUE, protected bool $showFolders = TRUE, protected bool $stripDotEntries = TRUE  )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
 		$this->realPath			= str_replace( "\\", "/", (string) realpath( $path ) );
 		$this->realPathLength	= strlen( $this->realPath );
-		$this->pattern			= $pattern;
-		$this->showFiles		= $showFiles;
-		$this->showFolders		= $showFolders;
-		$this->stripDotEntries	= $stripDotEntries;
-		$selfIterator			= $showFolders ? RecursiveIteratorIterator::SELF_FIRST : RecursiveIteratorIterator::LEAVES_ONLY;
+		$selfIterator			= $this->showFolders ? RecursiveIteratorIterator::SELF_FIRST : RecursiveIteratorIterator::LEAVES_ONLY;
 		parent::__construct(
 			new RecursiveIteratorIterator(
 				new RecursiveDirectoryIterator(
@@ -92,7 +76,7 @@ class RecursiveRegexFilter extends RegexIterator
 				),
 				$selfIterator
 			),
-			$pattern
+			$this->pattern
 		);
 	}
 
@@ -101,6 +85,7 @@ class RecursiveRegexFilter extends RegexIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		/** @var RecursiveDirectoryIterator $innerIterator */

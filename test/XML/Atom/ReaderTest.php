@@ -24,6 +24,12 @@ use CeusMedia\Common\XML\Atom\Reader;
  */
 class ReaderTest extends BaseCase
 {
+	/**	@var		string		$fileName		Atom feed fixture */
+	protected string $fileName;
+
+	/**	@var		Reader		$reader			Reader having read the fixture */
+	protected Reader $reader;
+
 	/**
 	 *	Setup for every Test.
 	 *	@access		public
@@ -31,6 +37,9 @@ class ReaderTest extends BaseCase
 	 */
 	public function setUp(): void
 	{
+		$this->fileName	= __DIR__.'/reader.atom';
+		$this->reader	= new Reader();
+		$this->reader->readFile( $this->fileName );
 	}
 
 	/**
@@ -47,12 +56,12 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function test__construct()
+	public function test__construct(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::__construct();
-		self::assertEquals( $assertion, $creation );
+		$reader	= new Reader();
+		self::assertInstanceOf( Reader::class, $reader );
+		$reader->readXml( (string) file_get_contents( $this->fileName ) );
+		self::assertEquals( 'Example Feed', $reader->getChannelTitle() );
 	}
 
 	/**
@@ -60,25 +69,78 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testReadXml()
+	public function testReadXml(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::readXml();
-		self::assertEquals( $assertion, $creation );
+		$reader	= new Reader();
+		$reader->readXml( (string) file_get_contents( $this->fileName ) );
+		self::assertEquals( 'urn:uuid:60a76c80-d399-11d9-b93c-0003939e0af6', $reader->getChannelId() );
+		self::assertCount( 2, $reader->getEntries() );
+
+		$reader->readXml( '<feed xmlns="http://www.w3.org/2005/Atom"><title>Other</title><id>urn:other</id><updated>2024-01-01T00:00:00Z</updated><author><name>A</name></author></feed>' );
+		self::assertEquals( 'urn:other', $reader->getChannelId() );
+		self::assertEquals( 'Other', $reader->getChannelTitle() );
+		self::assertEquals( [], $reader->getEntries() );
+		self::assertEquals( 'en', $reader->getLanguage() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'readXml' for a feed breaking Atom rules.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testReadXmlException(): void
+	{
+		$this->expectException( 'Exception' );
+		$this->expectExceptionMessage( 'Feed element MUST contain exactly one id element.' );
+		$reader	= new Reader();
+		$reader->readXml( '<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><updated>2024-01-01T00:00:00Z</updated><author><name>A</name></author></feed>' );
 	}
 
 	/**
 	 *	Tests Method 'readUrl'.
+	 *	Uses PHP's built-in web server on localhost to serve the fixture.
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testReadUrl()
+	public function testReadUrl(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::readUrl();
-		self::assertEquals( $assertion, $creation );
+		if( !extension_loaded( 'curl' ) || !function_exists( 'proc_open' ) )
+			$this->markTestSkipped( 'Missing cURL support or proc_open' );
+		$socket	= @stream_socket_server( 'tcp://127.0.0.1:0' );
+		if( FALSE === $socket )
+			$this->markTestSkipped( 'No free local port available' );
+		$address	= (string) stream_socket_get_name( $socket, FALSE );
+		fclose( $socket );
+		$port		= (int) substr( $address, strrpos( $address, ':' ) + 1 );
+
+		$command	= [PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', __DIR__];
+		$pipes		= [];
+		$process	= proc_open( $command, [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes );
+		if( !is_resource( $process ) )
+			$this->markTestSkipped( 'Built-in web server could not be started' );
+		try{
+			$started	= FALSE;
+			for( $i = 0; $i < 50 && !$started; $i++ ){
+				$connection	= @fsockopen( '127.0.0.1', $port, $errorCode, $errorMessage, 0.1 );
+				if( FALSE !== $connection ){
+					fclose( $connection );
+					$started	= TRUE;
+				}
+				else
+					usleep( 100_000 );
+			}
+			if( !$started )
+				$this->markTestSkipped( 'Built-in web server could not be started' );
+
+			$reader	= new Reader();
+			$reader->readUrl( 'http://127.0.0.1:'.$port.'/reader.atom' );
+			self::assertEquals( 'Example Feed', $reader->getChannelTitle() );
+			self::assertCount( 2, $reader->getEntries() );
+		}
+		finally{
+			proc_terminate( $process );
+			proc_close( $process );
+		}
 	}
 
 	/**
@@ -86,12 +148,25 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testReadFile()
+	public function testReadFile(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::readFile();
-		self::assertEquals( $assertion, $creation );
+		$reader	= new Reader();
+		$reader->readFile( $this->fileName );
+		self::assertEquals( 'Example Feed', $reader->getChannelTitle() );
+		self::assertEquals( 'de', $reader->getLanguage() );
+		self::assertCount( 2, $reader->getEntries() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'readFile'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testReadFileException(): void
+	{
+		$this->expectException( 'RuntimeException' );
+		$reader	= new Reader();
+		$reader->readFile( __DIR__.'/not_existing.atom' );
 	}
 
 	/**
@@ -99,12 +174,14 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelAuthors()
+	public function testGetChannelAuthors(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelAuthors();
-		self::assertEquals( $assertion, $creation );
+		$expected	= [[
+			'name'	=> 'Jane Doe',
+			'uri'	=> 'https://example.org/jane',
+			'email'	=> 'jane@example.org',
+		]];
+		self::assertEquals( $expected, $this->reader->getChannelAuthors() );
 	}
 
 	/**
@@ -112,12 +189,16 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelCategories()
+	public function testGetChannelCategories(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelCategories();
-		self::assertEquals( $assertion, $creation );
+		$categories	= $this->reader->getChannelCategories();
+		self::assertCount( 2, $categories );
+		self::assertEquals( 'tech', $categories[0]['term'] );
+		self::assertEquals( 'https://example.org/categories', $categories[0]['scheme'] );
+		self::assertEquals( 'Technology', $categories[0]['label'] );
+		self::assertEquals( 'news', $categories[1]['term'] );
+		self::assertEquals( '', $categories[1]['scheme'] );
+		self::assertEquals( '', $categories[1]['label'] );
 	}
 
 	/**
@@ -125,12 +206,14 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelContributors()
+	public function testGetChannelContributors(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelContributors();
-		self::assertEquals( $assertion, $creation );
+		$expected	= [[
+			'name'	=> 'John Roe',
+			'uri'	=> '',
+			'email'	=> '',
+		]];
+		self::assertEquals( $expected, $this->reader->getChannelContributors() );
 	}
 
 	/**
@@ -138,12 +221,12 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelGenerator()
+	public function testGetChannelGenerator(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelGenerator();
-		self::assertEquals( $assertion, $creation );
+		$generator	= $this->reader->getChannelGenerator();
+		self::assertEquals( 'Example Generator', $generator['content'] );
+		self::assertEquals( 'https://example.org/generator', $generator['uri'] );
+		self::assertEquals( '1.0', $generator['version'] );
 	}
 
 	/**
@@ -151,12 +234,9 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelIcon()
+	public function testGetChannelIcon(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelIcon();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'https://example.org/icon.png', $this->reader->getChannelIcon() );
 	}
 
 	/**
@@ -164,12 +244,9 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelId()
+	public function testGetChannelId(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelId();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'urn:uuid:60a76c80-d399-11d9-b93c-0003939e0af6', $this->reader->getChannelId() );
 	}
 
 	/**
@@ -177,12 +254,17 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelLinks()
+	public function testGetChannelLinks(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelLinks();
-		self::assertEquals( $assertion, $creation );
+		$links	= $this->reader->getChannelLinks();
+		self::assertCount( 2, $links );
+		self::assertEquals( 'https://example.org/feed.atom', $links[0]['href'] );
+		self::assertEquals( 'self', $links[0]['rel'] );
+		self::assertEquals( 'application/atom+xml', $links[0]['type'] );
+		self::assertNull( $links[0]['hreflang'] );
+		self::assertEquals( 'https://example.org/', $links[1]['href'] );
+		self::assertEquals( 'alternate', $links[1]['rel'] );
+		self::assertEquals( 'text/html', $links[1]['type'] );
 	}
 
 	/**
@@ -190,12 +272,9 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelLogo()
+	public function testGetChannelLogo(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelLogo();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'https://example.org/logo.png', $this->reader->getChannelLogo() );
 	}
 
 	/**
@@ -203,12 +282,9 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelRights()
+	public function testGetChannelRights(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelRights();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'Copyright 2024 Example', $this->reader->getChannelRights() );
 	}
 
 	/**
@@ -216,12 +292,26 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelSubtitle()
+	public function testGetChannelSubtitle(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelSubtitle();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'A <em>test</em> feed', $this->reader->getChannelSubtitle() );
+		self::assertEquals( 'A <em>test</em> feed', $this->reader->getChannelSubtitle( 'content' ) );
+		self::assertEquals( 'html', $this->reader->getChannelSubtitle( 'type' ) );
+
+		$this->expectException( 'Exception' );
+		$this->reader->getChannelSubtitle( 'not_existing' );
+	}
+
+	/**
+	 *	Tests Method 'getChannelSubtitle' on a feed without subtitle.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetChannelSubtitleNotSet(): void
+	{
+		$reader	= new Reader();
+		$reader->readXml( '<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><id>urn:x</id><updated>2024-01-01T00:00:00Z</updated><author><name>A</name></author></feed>' );
+		self::assertEmpty( $reader->getChannelSubtitle() );
 	}
 
 	/**
@@ -229,12 +319,14 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelTitle()
+	public function testGetChannelTitle(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelTitle();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'Example Feed', $this->reader->getChannelTitle() );
+		self::assertEquals( 'Example Feed', $this->reader->getChannelTitle( 'content' ) );
+		self::assertEquals( 'text', $this->reader->getChannelTitle( 'type' ) );
+
+		$this->expectException( 'Exception' );
+		$this->reader->getChannelTitle( 'not_existing' );
 	}
 
 	/**
@@ -242,12 +334,9 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelUpdated()
+	public function testGetChannelUpdated(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelUpdated();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( '2024-01-02T03:04:05Z', $this->reader->getChannelUpdated() );
 	}
 
 	/**
@@ -255,12 +344,16 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetChannelData()
+	public function testGetChannelData(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getChannelData();
-		self::assertEquals( $assertion, $creation );
+		$data	= $this->reader->getChannelData();
+		self::assertEquals( $this->reader->getChannelId(), $data['id'] );
+		self::assertEquals( $this->reader->getChannelAuthors(), $data['author'] );
+		self::assertEquals( $this->reader->getChannelLinks(), $data['link'] );
+		self::assertEquals( 'Example Feed', $data['title']['content'] );
+		self::assertEquals( '2024-01-02T03:04:05Z', $data['updated'] );
+		foreach( ['author', 'category', 'contributor', 'generator', 'icon', 'id', 'link', 'logo', 'rights', 'subtitle', 'title', 'updated'] as $key )
+			self::assertArrayHasKey( $key, $data );
 	}
 
 	/**
@@ -268,12 +361,35 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntries()
+	public function testGetEntries(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntries();
-		self::assertEquals( $assertion, $creation );
+		$entries	= $this->reader->getEntries();
+		self::assertCount( 2, $entries );
+		self::assertEquals( 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a', $entries[0]['id'] );
+		self::assertEquals( 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6b', $entries[1]['id'] );
+		self::assertEquals( $this->reader->getEntry( 1 ), $entries[1] );
+	}
+
+	/**
+	 *	Tests Method 'getEntries' with language filter.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetEntriesByLanguage(): void
+	{
+		$reader	= new Reader();
+		$reader->readXml( '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="de"><title>T</title><id>urn:x</id><updated>2024-01-01T00:00:00Z</updated><author><name>A</name></author>'
+			.'<entry><id>urn:1</id><title>Eins</title><updated>2024-01-01T00:00:00Z</updated><link rel="alternate" href="https://example.org/"/></entry>'
+			.'<entry xml:lang="en-US"><id>urn:2</id><title>Two</title><updated>2024-01-01T00:00:00Z</updated><link rel="alternate" href="https://example.org/"/></entry>'
+			.'<entry xml:lang="en"><id>urn:3</id><title>Three</title><updated>2024-01-01T00:00:00Z</updated><link rel="alternate" href="https://example.org/"/></entry>'
+			.'</feed>' );
+
+		self::assertCount( 3, $reader->getEntries() );
+		self::assertSame( ['urn:1'], array_column( $reader->getEntries( 'de' ), 'id' ) );
+		self::assertSame( ['urn:2', 'urn:3'], array_column( $reader->getEntries( 'en' ), 'id' ) );
+		self::assertSame( ['urn:2'], array_column( $reader->getEntries( 'EN-us' ), 'id' ) );
+		self::assertSame( [], $reader->getEntries( 'fr' ) );
+		self::assertSame( 'en-US', $reader->getEntry( 1 )['lang'] );
 	}
 
 	/**
@@ -281,12 +397,15 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntry()
+	public function testGetEntry(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntry();
-		self::assertEquals( $assertion, $creation );
+		$entry	= $this->reader->getEntry( 0 );
+		self::assertEquals( 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a', $entry['id'] );
+		self::assertEquals( 'First Entry', $entry['title']['content'] );
+		self::assertEquals( '2024-01-01T10:00:00Z', $entry['published'] );
+
+		$this->expectException( 'InvalidArgumentException' );
+		$this->reader->getEntry( 2 );
 	}
 
 	/**
@@ -294,12 +413,14 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryAuthors()
+	public function testGetEntryAuthors(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryAuthors();
-		self::assertEquals( $assertion, $creation );
+		$expected	= [['name' => 'Jane Doe', 'uri' => '', 'email' => '']];
+		self::assertEquals( $expected, $this->reader->getEntryAuthors( 0 ) );
+		self::assertEquals( [], $this->reader->getEntryAuthors( 1 ) );
+
+		$this->expectException( 'InvalidArgumentException' );
+		$this->reader->getEntryAuthors( 5 );
 	}
 
 	/**
@@ -307,12 +428,12 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryCategories()
+	public function testGetEntryCategories(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryCategories();
-		self::assertEquals( $assertion, $creation );
+		$categories	= $this->reader->getEntryCategories( 0 );
+		self::assertCount( 1, $categories );
+		self::assertEquals( 'tech', $categories[0]['term'] );
+		self::assertEquals( [], $this->reader->getEntryCategories( 1 ) );
 	}
 
 	/**
@@ -320,12 +441,11 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryContent()
+	public function testGetEntryContent(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryContent();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'Content of first entry', $this->reader->getEntryContent( 0 ) );
+		self::assertEquals( 'xhtml', $this->reader->getEntryContent( 0, 'type' ) );
+		self::assertEquals( '', $this->reader->getEntryContent( 1 ) );
 	}
 
 	/**
@@ -333,12 +453,11 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryContributors()
+	public function testGetEntryContributors(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryContributors();
-		self::assertEquals( $assertion, $creation );
+		$expected	= [['name' => 'John Roe', 'uri' => '', 'email' => 'john@example.org']];
+		self::assertEquals( $expected, $this->reader->getEntryContributors( 0 ) );
+		self::assertEquals( [], $this->reader->getEntryContributors( 1 ) );
 	}
 
 	/**
@@ -346,12 +465,10 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryId()
+	public function testGetEntryId(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryId();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a', $this->reader->getEntryId( 0 ) );
+		self::assertEquals( 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6b', $this->reader->getEntryId( 1 ) );
 	}
 
 	/**
@@ -359,12 +476,20 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryLinks()
+	public function testGetEntryLinks(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryLinks();
-		self::assertEquals( $assertion, $creation );
+		$links	= $this->reader->getEntryLinks( 0 );
+		self::assertCount( 2, $links );
+		self::assertEquals( 'https://example.org/entries/1', $links[0]['href'] );
+		self::assertEquals( 'alternate', $links[0]['rel'] );
+		self::assertEquals( 'enclosure', $links[1]['rel'] );
+		self::assertEquals( 'audio/mpeg', $links[1]['type'] );
+		self::assertEquals( '1337', $links[1]['length'] );
+
+		$links	= $this->reader->getEntryLinks( 1 );
+		self::assertCount( 1, $links );
+		self::assertEquals( 'https://example.org/entries/2', $links[0]['href'] );
+		self::assertNull( $links[0]['rel'] );
 	}
 
 	/**
@@ -372,12 +497,10 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryPublished()
+	public function testGetEntryPublished(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryPublished();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( '2024-01-01T10:00:00Z', $this->reader->getEntryPublished( 0 ) );
+		self::assertEquals( '', $this->reader->getEntryPublished( 1 ) );
 	}
 
 	/**
@@ -385,12 +508,10 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryRights()
+	public function testGetEntryRights(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryRights();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'CC BY 4.0', $this->reader->getEntryRights( 0 ) );
+		self::assertEquals( '', $this->reader->getEntryRights( 1 ) );
 	}
 
 	/**
@@ -398,12 +519,16 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntrySource()
+	public function testGetEntrySource(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntrySource();
-		self::assertEquals( $assertion, $creation );
+		$source	= $this->reader->getEntrySource( 0 );
+		self::assertEquals( 'https://example.org/source', $source['id'] );
+		self::assertEquals( 'Source Feed', $source['title']['content'] );
+		self::assertEquals( '2023-12-31T00:00:00Z', $source['updated'] );
+
+		$source	= $this->reader->getEntrySource( 1 );
+		self::assertEquals( '', $source['id'] );
+		self::assertEquals( '', $source['title']['content'] );
 	}
 
 	/**
@@ -411,12 +536,14 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntrySummary()
+	public function testGetEntrySummary(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntrySummary();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'Summary of first entry', $this->reader->getEntrySummary( 0 ) );
+		self::assertEquals( 'text', $this->reader->getEntrySummary( 0, 'type' ) );
+		self::assertEquals( 'Summary of second entry', $this->reader->getEntrySummary( 1 ) );
+
+		$this->expectException( 'Exception' );
+		$this->reader->getEntrySummary( 0, 'not_existing' );
 	}
 
 	/**
@@ -424,12 +551,25 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryTitle()
+	public function testGetEntryTitle(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryTitle();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'First Entry', $this->reader->getEntryTitle( 0 ) );
+		self::assertEquals( 'text', $this->reader->getEntryTitle( 0, 'type' ) );
+		self::assertEquals( 'Second Entry', $this->reader->getEntryTitle( 1 ) );
+		self::assertEquals( 'html', $this->reader->getEntryTitle( 1, 'type' ) );
+
+		$this->expectException( 'InvalidArgumentException' );
+		$this->reader->getEntryTitle( 2 );
+	}
+
+	/**
+	 *	Tests that method 'getEntryTitle' returns the language of a title having attribute xml:lang.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetEntryTitleLanguage(): void
+	{
+		self::assertEquals( 'en', $this->reader->getEntryTitle( 1, 'lang' ) );
 	}
 
 	/**
@@ -437,12 +577,10 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetEntryUpdated()
+	public function testGetEntryUpdated(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getEntryUpdated();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( '2024-01-01T12:00:00Z', $this->reader->getEntryUpdated( 0 ) );
+		self::assertEquals( '2024-01-02T03:04:05Z', $this->reader->getEntryUpdated( 1 ) );
 	}
 
 	/**
@@ -450,11 +588,24 @@ class ReaderTest extends BaseCase
 	 *	@access		public
 	 *	@return		void
 	 */
-	public function testGetLanguage()
+	public function testGetLanguage(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Reader::getLanguage();
-		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 'de', $this->reader->getLanguage() );
+
+		$reader	= new Reader();
+		$reader->readXml( '<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><id>urn:x</id><updated>2024-01-01T00:00:00Z</updated><author><name>A</name></author></feed>' );
+		self::assertEquals( 'en', $reader->getLanguage() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'getLanguage' if no feed has been read.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetLanguageException(): void
+	{
+		$this->expectException( 'RuntimeException' );
+		$reader	= new Reader();
+		$reader->getLanguage();
 	}
 }

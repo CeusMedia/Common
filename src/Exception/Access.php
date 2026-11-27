@@ -58,15 +58,6 @@ class Access extends Runtime
 	use RenderableTrait;
 	use SerializableTrait;
 
-	/**	@var	int|string|NULL		$object			Identifier of accessor object */
-	protected int|string|NULL $object	= NULL;
-
-	/**	@var	int|string|NULL		$rule			Identifier of rule which denied access */
-	protected int|string|NULL $rule		= NULL;
-
-	/**	@var	int|string|NULL		$subject		Identifier of access subject  */
-	protected int|string|NULL $subject	= NULL;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -78,12 +69,9 @@ class Access extends Runtime
 	 *	@param		int|string|NULL	$subject		Identifier of access subject
 	 *	@return		void
 	 */
-	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, int|string|NULL $object = NULL, int|string|NULL $rule = NULL, int|string|NULL $subject = NULL )
+	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, protected int|string|NULL $object = NULL, protected int|string|NULL $rule = NULL, protected int|string|NULL $subject = NULL )
 	{
 		parent::__construct( $message, $code, $previous );
-		$this->object	= $object;
-		$this->rule		= $rule;
-		$this->subject	= $subject;
 	}
 
 	/**

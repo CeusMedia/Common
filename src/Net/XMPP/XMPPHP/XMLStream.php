@@ -52,10 +52,10 @@ class XMLStream
 	/** @var int */
 	protected $xml_depth = 0;
 
-	/** @var string */
+	/** @var string|null */
 	protected $host;
 
-	/** @var int */
+	/** @var int|null */
 	protected $port;
 
 	/** @var string */
@@ -76,8 +76,8 @@ class XMLStream
 	/** @var array<int, string> */
 	protected $current_ns = [];
 
-	/** @var array<int, XMLObj>|null */
-	protected $xmlobj = null;
+	/** @var array<int, XMLObj> */
+	protected $xmlobj = [];
 
 	/** @var list<array{string, string, string, ?object, int}> */
 	protected $nshandlers = [];
@@ -139,14 +139,14 @@ class XMLStream
 	 * @param integer|NULL  $loglevel
 	 * @param boolean $is_server
 	 */
-	public function __construct(?string $host = null, ?int $port = null, bool $printlog = false, ?int $loglevel = null, bool $is_server = false)
+	public function __construct( ?string $host = null, ?int $port = null, bool $printlog = false, ?int $loglevel = null, bool $is_server = false )
 	{
 		$this->reconnect = FALSE;#!$is_server;
 		$this->is_server = $is_server;
 		$this->host = $host;
 		$this->port = $port;
 		$this->setupParser();
-		$this->log = new Log($printlog, $loglevel);
+		$this->log = new Log($printlog, $loglevel ?? Log::LEVEL_INFO);
 	}
 
 	/**
@@ -219,19 +219,11 @@ class XMLStream
 	 */
 	public function addXPathHandler(string $xpath, string $pointer, ?object $obj = null): void
 	{
-		if (preg_match_all("/\(?{[^\}]+}\)?(\/?)[^\/]+/", $xpath, $regs)) {
-			$ns_tags = $regs[0];
-		} else {
-			$ns_tags = array($xpath);
-		}
-		foreach($ns_tags as $ns_tag) {
-			list($l, $r) = explode("}", $ns_tag);
-			if ($r != null) {
-				$xpart = array(substr($l, 1), $r);
-			} else {
-				$xpart = array(null, $l);
-			}
-			$xpath_array[] = $xpart;
+		#steps like "{namespace}name" or "name", separated by "/"
+		$xpath_array = array();
+		preg_match_all('@(?:\{([^}]*)\})?([^/{]+)@', $xpath, $matches, PREG_SET_ORDER);
+		foreach($matches as $match) {
+			$xpath_array[] = array('' === $match[1] ? null : $match[1], $match[2]);
 		}
 		$this->xpathhandlers[] = array($xpath_array, $pointer, $obj);
 	}
@@ -270,7 +262,8 @@ class XMLStream
 			if($this->use_ssl) $conntype = 'ssl';
 			$this->log->log("Connecting to $conntype://{$this->host}:{$this->port}");
 			try {
-				$this->socket = @stream_socket_client("$conntype://{$this->host}:{$this->port}", $errno, $errstr, $timeout, $conflag);
+				$socket = @stream_socket_client("$conntype://{$this->host}:{$this->port}", $errno, $errstr, $timeout, $conflag);
+				$this->socket = false !== $socket ? $socket : null;
 			} catch (\Exception $e) {
 				throw new Exception($e->getMessage());
 			}
@@ -346,8 +339,14 @@ class XMLStream
 		$remaining = $maximum;
 
 		do {
+			if(!$this->socket) {
+				$this->log->log("Not connected.", Log::LEVEL_VERBOSE);
+				$this->disconnected = TRUE;
+				return false;
+			}
+			$socket = $this->socket;
 			$starttime = (microtime(true) * 1000000);
-			$read = array($this->socket);
+			$read = array($socket);
 			$write = [];
 			$except = [];
 			if (is_null($maximum)) {
@@ -358,7 +357,7 @@ class XMLStream
 				$usecs = 0;
 			} else {
 				$usecs = $remaining % 1000000;
-				$secs = floor(($remaining - $usecs) / 1000000);
+				$secs = intdiv($remaining - $usecs, 1000000);
 			}
 			$updated = @stream_select($read, $write, $except, $secs, $usecs);
 			if ($updated === false) {
@@ -366,32 +365,35 @@ class XMLStream
 				if ($this->reconnect) {
 					$this->doReconnect();
 				} else {
-					fclose($this->socket);
+					fclose($socket);
 					$this->socket = NULL;
 					$this->disconnected = TRUE;
 					return false;
 				}
 			} else if ($updated > 0) {
 				# XXX: Is this big enough?
-				$buff = @fread($this->socket, 4096);
+				$buff = @fread($socket, 4096);
 				if(!$buff) {
 					if($this->reconnect) {
 						$this->doReconnect();
 					} else {
-						fclose($this->socket);
+						fclose($socket);
 						$this->socket = NULL;
 						$this->disconnected = TRUE;
 						return false;
 					}
+				} else {
+					$this->log->log("RECV: $buff", Log::LEVEL_VERBOSE);
+					xml_parse($this->parser, $buff, false);
 				}
-				$this->log->log("RECV: $buff", Log::LEVEL_VERBOSE);
-				xml_parse($this->parser, $buff, false);
 			} else {
 				# $updated == 0 means no changes during timeout.
 			}
 			$endtime = (microtime(true)*1000000);
-			$time_past = $endtime - $starttime;
-			$remaining = $remaining - $time_past;
+			$time_past = (int) round($endtime - $starttime);
+			if (!is_null($remaining)) {
+				$remaining = $remaining - $time_past;
+			}
 		} while (is_null($maximum) || $remaining > 0);
 		return true;
 	}
@@ -424,7 +426,7 @@ class XMLStream
 	/**
 	 * Process until a specified event or a timeout occurs
 	 *
-	 * @param string|array $event
+	 * @param string|list<string> $event
 	 * @param integer $timeout
 	 * @return array
 	 */
@@ -522,23 +524,23 @@ class XMLStream
 			#clean-up old objects
 			#$found = false; #FIXME This didn't appear to be in use --Gar
 			foreach($this->xpathhandlers as $handler) {
-				if (is_array($this->xmlobj) && array_key_exists(2, $this->xmlobj)) {
+				if (array_key_exists(2, $this->xmlobj)) {
 					$searchxml = $this->xmlobj[2];
 					$nstag = array_shift($handler[0]);
+					if ($nstag === null) continue;
 					if (($nstag[0] == null or $searchxml->ns == $nstag[0]) and ($nstag[1] == "*" or $nstag[1] == $searchxml->name)) {
- 						$searchxml = null;
 						foreach($handler[0] as $nstag) {
-							if ($searchxml !== null and $searchxml->hasSub($nstag[1], $ns=$nstag[0])) { // @phpstan-ignore-line
-								$searchxml = $searchxml->sub($nstag[1], $ns=$nstag[0]);
+							if ($searchxml !== null and $searchxml->hasSub($nstag[1], $nstag[0])) {
+								$searchxml = $searchxml->sub($nstag[1], ns: $nstag[0]);
 							} else {
 								$searchxml = null;
 								break;
 							}
 						}
-						if ($searchxml !== null) { // @phpstan-ignore-line
+						if ($searchxml !== null) {
 							if($handler[2] === null) $handler[2] = $this;
 							$this->log->log("Calling {$handler[1]}", Log::LEVEL_DEBUG);
-							$handler[2]->$handler[1]($this->xmlobj[2]);
+							$handler[2]->{$handler[1]}($this->xmlobj[2]);
 						}
 					}
 				}
@@ -547,32 +549,30 @@ class XMLStream
 			foreach($this->nshandlers as $handler) {
 				if($handler[4] != 1 and array_key_exists(2, $this->xmlobj) and  $this->xmlobj[2]->hasSub($handler[0])) {
 					$searchxml = $this->xmlobj[2]->sub($handler[0]);
-				} elseif(is_array($this->xmlobj) and array_key_exists(2, $this->xmlobj)) {
+				} elseif(array_key_exists(2, $this->xmlobj)) {
 					$searchxml = $this->xmlobj[2];
 				}
 				/** @var XMLObj|null $searchxml */
 				if($searchxml !== null and $searchxml->name == $handler[0] and ($searchxml->ns == $handler[1] or (!$handler[1] and $searchxml->ns == $this->default_ns))) {
 					if($handler[3] === null) $handler[3] = $this;
 					$this->log->log("Calling {$handler[2]}", Log::LEVEL_DEBUG);
-					$handler[3]->$handler[2]($this->xmlobj[2]);
+					$handler[3]->{$handler[2]}($this->xmlobj[2]);
 				}
 			}
 			foreach($this->idhandlers as $id => $handler) {
 				if(array_key_exists('id', $this->xmlobj[2]->attrs) and $this->xmlobj[2]->attrs['id'] == $id) {
 					if($handler[1] === null) $handler[1] = $this;
-					$handler[1]->$handler[0]($this->xmlobj[2]);
+					$handler[1]->{$handler[0]}($this->xmlobj[2]);
 					#id handlers are only used once
 					unset($this->idhandlers[$id]);
 					break;
 				}
 			}
-			if(is_array($this->xmlobj)) {
-				$this->xmlobj = array_slice($this->xmlobj, 0, 1);
-				if(isset($this->xmlobj[0]) && $this->xmlobj[0] instanceof XMLObj) {
-					$this->xmlobj[0]->subs = [];
-				}
+			#keep only the stream element (depth 1), with its key, for the next stanza
+			$this->xmlobj = array_slice($this->xmlobj, 0, 1, true);
+			if(isset($this->xmlobj[1])) {
+				$this->xmlobj[1]->subs = [];
 			}
-			unset($this->xmlobj[2]);
 		}
 		if($this->xml_depth == 0 and !$this->been_reset) { // @phpstan-ignore-line booleanNot.alwaysTrue
 			if(!$this->disconnected) {
@@ -581,7 +581,10 @@ class XMLStream
 				}
 				$this->disconnected = true;
 				$this->sent_disconnect = true;
-				fclose($this->socket);
+				if($this->socket) {
+					fclose($this->socket);
+					$this->socket = NULL;
+				}
 				if($this->reconnect) {
 					$this->doReconnect();
 				}
@@ -616,7 +619,7 @@ class XMLStream
 				if($handler[2] === null) {
 					$handler[2] = $this;
 				}
-				$handler[2]->$handler[1]($payload);
+				$handler[2]->{$handler[1]}($payload);
 			}
 		}
 		foreach($this->until as $key => $until) {
@@ -638,17 +641,22 @@ class XMLStream
 	 */
 	public function read(): bool
 	{
-		$buff = @fread($this->socket, 1024);
+		if(!$this->socket) {
+			return false;
+		}
+		$socket = $this->socket;
+		$buff = @fread($socket, 1024);
 		if(!$buff) {
 			if($this->reconnect) {
 				$this->doReconnect();
 			} else {
-				fclose($this->socket);
+				fclose($socket);
 				return false;
 			}
+		} else {
+			$this->log->log("RECV: $buff", Log::LEVEL_VERBOSE);
+			xml_parse($this->parser, $buff, false);
 		}
-		$this->log->log("RECV: $buff", Log::LEVEL_VERBOSE);
-		xml_parse($this->parser, $buff, false);
 		return true;
 	}
 
@@ -659,6 +667,10 @@ class XMLStream
 	 */
 	public function send(string $msg, ?int $timeout=NULL): int|bool
 	{
+		if(!$this->socket) {
+			throw new Exception("Not connected.");
+		}
+		$socket = $this->socket;
 		if (is_null($timeout)) {
 			$secs = NULL;
 			$usecs = NULL;
@@ -668,11 +680,11 @@ class XMLStream
 		} else {
 			$maximum = $timeout * 1000000;
 			$usecs = $maximum % 1000000;
-			$secs = floor(($maximum - $usecs) / 1000000);
+			$secs = intdiv($maximum - $usecs, 1000000);
 		}
 
 		$read = [];
-		$write = array($this->socket);
+		$write = array($socket);
 		$except = [];
 
 		$select = @stream_select($read, $write, $except, $secs, $usecs);
@@ -688,13 +700,13 @@ class XMLStream
 			$this->log->log("Socket is not ready; break.", Log::LEVEL_ERROR);
 			return false;
 		}
-		$sentbytes = @fwrite($this->socket, $msg);
-		$this->log->log("SENT: " . mb_substr($msg, 0, $sentbytes, '8bit'), Log::LEVEL_VERBOSE);
+		$sentbytes = @fwrite($socket, $msg);
 		if($sentbytes === FALSE) {
 			$this->log->log("ERROR sending message; reconnecting.", Log::LEVEL_ERROR);
 			$this->doReconnect();
 			return false;
 		}
+		$this->log->log("SENT: " . mb_substr($msg, 0, $sentbytes, '8bit'), Log::LEVEL_VERBOSE);
 		$this->log->log("Successfully sent $sentbytes bytes.", Log::LEVEL_VERBOSE);
 		return $sentbytes;
 	}
@@ -711,7 +723,6 @@ class XMLStream
 	public function reset(): void
 	{
 		$this->xml_depth = 0;
-		unset($this->xmlobj);
 		$this->xmlobj = [];
 		$this->setupParser();
 		if(!$this->is_server) {
@@ -728,13 +739,15 @@ class XMLStream
 		$this->parser = xml_parser_create('UTF-8');
 		xml_parser_set_option($this->parser, XML_OPTION_SKIP_WHITE, 1);
 		xml_parser_set_option($this->parser, XML_OPTION_TARGET_ENCODING, 'UTF-8');
-		xml_set_object($this->parser, $this);
-		xml_set_element_handler($this->parser, 'startXML', 'endXML');
-		xml_set_character_data_handler($this->parser, 'charXML');
+		xml_set_element_handler($this->parser, $this->startXML(...), $this->endXML(...));
+		xml_set_character_data_handler($this->parser, $this->charXML(...));
 	}
 
 	public function readyToProcess(): bool
 	{
+		if(!$this->socket) {
+			return false;
+		}
 		$read = array($this->socket);
 		$write = [];
 		$except = [];

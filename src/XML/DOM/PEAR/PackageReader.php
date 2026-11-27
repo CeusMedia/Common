@@ -61,11 +61,11 @@ class PackageReader
 			'summary'		=> NULL,
 			'description'	=> NULL,
 			'maintainers'	=> [],
-			'release'		=> [],
 			'changes'		=> [],
+			'releases'		=> [],
 		];
 
-		$xml	= FileReader::load( $fileName ) ?? '';
+		$xml	= FileReader::load( $fileName );
 		$doc	= new DOMDocument();
 		$doc->preserveWhiteSpace	= FALSE;
 		$doc->validateOnParse		= FALSE;
@@ -79,26 +79,32 @@ class PackageReader
 		if( !isset( $root ) )
 			throw new Exception( 'No root node found.' );
 
+		$maintainers	= [];
+		$releases		= [];
+		$changes		= [];
 		foreach( $root->childNodes as $node )
 		{
 			$nodeName	= strtolower( $node->nodeName );
 			switch( $nodeName ){
 				case 'maintainers':
 					foreach( $node->childNodes as $maintainer )
-						$package['maintainers'][]	= $this->readMaintainer( $maintainer );
+						$maintainers[]	= $this->readMaintainer( $maintainer );
 					break;
 				case 'release':
-					$package['releases'][]	= $this->readRelease( $node );
+					$releases[]		= $this->readRelease( $node );
 					break;
 				case 'changelog':
 					foreach( $node->childNodes as $release )
-						$package['changes'][]	= $this->readRelease( $release );
+						$changes[]		= $this->readRelease( $release );
 					break;
 				default:
 					$package[$nodeName]	= $this->getNodeValue( $node );
 					break;
 			}
 		}
+		$package['maintainers']	= $maintainers;
+		$package['changes']		= $changes;
+		$package['releases']	= $releases;
 		return $package;
 	}
 
@@ -124,23 +130,29 @@ class PackageReader
 	 */
 	private function readRelease( DOMNode $domNode ): array
 	{
-		$release	= [];
+		$release		= [];
+		$dependencies	= [];
+		$files			= [];
 		foreach( $domNode->childNodes as $node ){
 			$nodeName	= $node->nodeName;
 			switch( $nodeName ){
 				case 'deps':
 					foreach( $node->childNodes as $dep )
-						$release['dependencies'][]	= $this->getNodeValue( $dep );
+						$dependencies[]	= $this->getNodeValue( $dep );
 					break;
 				case 'filelist':
 					foreach( $node->childNodes as $file )
-						$release['files'][]	= $this->getNodeAttributes( $file );
+						$files[]	= $this->getNodeAttributes( $file );
 					break;
 				default:
 					$release[$nodeName]	= $this->getNodeValue( $node );
 					break;
 			}
 		}
+		if( [] !== $dependencies )
+			$release['dependencies']	= $dependencies;
+		if( [] !== $files )
+			$release['files']	= $files;
 		return $release;
 	}
 
@@ -153,7 +165,7 @@ class PackageReader
 	private function getNodeAttributes( DOMNode $domNode ): array
 	{
 		$attributes	= [];
-		foreach( $domNode->attributes as $attribute )
+		foreach( $domNode->attributes ?? [] as $attribute )
 			$attributes[$attribute->name]	= $attribute->value;
 		return $attributes;
 	}
@@ -168,6 +180,6 @@ class PackageReader
 	{
 		if( !( $domNode->nodeType == 1 && $domNode->childNodes->length > 0 ) )
 			return NULL;
-		return $domNode->childNodes->item(0)->nodeValue;
+		return $domNode->childNodes->item( 0 )?->nodeValue;
 	}
 }

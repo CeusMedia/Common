@@ -10,6 +10,8 @@ namespace CeusMedia\CommonTest\FS\File;
 
 use CeusMedia\Common\FS\File\INI;
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\FS\TempFolderTrait;
+use RuntimeException;
 
 /**
  *	TestUnit of FS_File_INI.
@@ -18,6 +20,8 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class INITest extends BaseCase
 {
+	use TempFolderTrait;
+
 	protected $path;
 
 	/**
@@ -46,10 +50,66 @@ class INITest extends BaseCase
 	 */
 	public function test__construct()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= INI::__construct();
-		self::assertEquals( $assertion, $creation );
+		$file		= new INI( $this->path.'plain.ini' );
+		self::assertEquals( 'value3', $file->get( 'key' ) );
+
+		$file		= new INI( $this->path.'sections.ini', TRUE );
+		self::assertEquals( 'value21', $file->get( 'key2.key11', 'section2' ) );
+
+		//  not existing file is not read, but created on first change
+		$tempPath	= $this->createTempFolder();
+		try{
+			$fileName	= $tempPath.'new.ini';
+			$file		= new INI( $fileName, FALSE, 0600 );
+			self::assertFileDoesNotExist( $fileName );
+			self::assertFalse( $file->has( 'key' ) );
+			self::assertNull( $file->get( 'key' ) );
+
+			self::assertTrue( $file->set( 'key', 'value' ) );
+			self::assertFileExists( $fileName );
+			self::assertEquals( ['key' => 'value'], parse_ini_file( $fileName ) );
+		}
+		finally{
+			$this->removeTempFolder();
+		}
+	}
+
+	/**
+	 *	Tests Method '__construct' with creation mode.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function test__constructWithMode()
+	{
+		$tempPath	= $this->createTempFolder();
+		try{
+			$fileName	= $tempPath.'new.ini';
+			$file		= new INI( $fileName, FALSE, 0600 );
+			$file->set( 'key', 'value' );
+			self::assertEquals( '0600', substr( sprintf( '%o', fileperms( $fileName ) ), -4 ) );
+		}
+		finally{
+			$this->removeTempFolder();
+		}
+	}
+
+	/**
+	 *	Tests Exception of Method '__construct'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function test__constructException()
+	{
+		$tempPath	= $this->createTempFolder();
+		try{
+			$fileName	= $tempPath.'invalid.ini';
+			file_put_contents( $fileName, "[section\nkey = \"unclosed\n" );
+			$this->expectException( RuntimeException::class );
+			@new INI( $fileName, TRUE );
+		}
+		finally{
+			$this->removeTempFolder();
+		}
 	}
 
 	/**

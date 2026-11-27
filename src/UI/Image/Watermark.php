@@ -136,13 +136,13 @@ class Watermark
 
 		$creator	= new Creator();
 		$creator->loadImage( $source );
-		$image		= $creator->getResource();
-		$type		= $creator->getType();
+		$image		= $creator->requireResource();
+		$type		= $creator->getType() ?? IMAGETYPE_PNG;
 
 		$position		= $this->calculatePosition( $creator );
 		$stampHeight	= $this->stamp->getHeight();
 		$stampWidth		= $this->stamp->getWidth();
-		$stampResource	= $this->stamp->getResource();
+		$stampResource	= $this->stamp->requireResource();
 		imagecopymerge( $image, $stampResource, $position['x'], $position['y'], 0, 0, $stampWidth, $stampHeight, $this->alpha );
 
 		$printer	= new Printer( $image );

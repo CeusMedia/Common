@@ -59,7 +59,11 @@ class Application
 		$this->arguments	= new ArgumentParser();
 		foreach( $shortcuts as $key => $value )
 			$this->arguments->addShortCut( (string) $key, $value );
-		$this->arguments->parseArguments( $fallBackOnEmptyPair );
+		[$commands, $parameters, $script, $path]	= ArgumentParser::parseFromCurrentCall( $shortcuts, $fallBackOnEmptyPair );
+		$this->arguments->set( 'path', $path );
+		$this->arguments->set( 'script', $script );
+		$this->arguments->set( 'commands', $commands );
+		$this->arguments->set( 'parameters', $parameters );
 		$this->main();
 	}
 
@@ -70,7 +74,7 @@ class Application
 	 */
 	protected function main(): void
 	{
-		if( join( $this->arguments->get( 'commands' ) ) === 'help' )
+		if( join( '', $this->arguments->get( 'commands' ) ) === 'help' )
 			$this->showUsage();
 	}
 

@@ -62,7 +62,7 @@ trait Jsonable
 			else {
 				$data	= [
 					'class'		=> static::class,
-					'type'		=> end( $classParts ),
+					'type'		=> array_last( $classParts ),
 					'message'	=> $this->getMessage(),
 					'code'		=> $this->getCode(),
 					'file'		=> $this->getFile(),
@@ -83,7 +83,7 @@ trait Jsonable
 			}
 			return JsonEncoder::create()->encode( $data, JSON_PRETTY_PRINT );
 		}
-		catch( JsonException $e ){
+		catch( JsonException ){
 			return NULL;
 		}
 	}

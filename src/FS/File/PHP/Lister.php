@@ -52,9 +52,9 @@ class Lister extends FilterIterator
 
 	public array $ignoreFiles			= [];
 
-	public array $skippedFiles			= [];
+	public protected(set) array $skippedFiles			= [];
 
-	public array $skippedFolders		= [];
+	public protected(set) array $skippedFolders		= [];
 
 	protected string $path;
 
@@ -62,7 +62,7 @@ class Lister extends FilterIterator
 
 	public function __construct( string $path, array $extensions = [], array $ignoreFolders = [], array $ignoreFiles = [], bool $verbose = TRUE )
 	{
-		$path	= preg_replace( "@^(.*)/*$@U", "\\1/", $path );
+		$path	= rtrim( $path, '/' ).'/';
 		$this->path	= str_replace( "\\", "/", $path );
 		$this->setExtensions( $extensions );
 		$this->setIgnoredFolders( $ignoreFolders );
@@ -75,6 +75,7 @@ class Lister extends FilterIterator
 		);
 	}
 
+	#[\Override]
 	public function accept(): bool
 	{
 		$fileName	= basename( (string) $this->current() );

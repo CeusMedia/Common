@@ -44,18 +44,14 @@ use CeusMedia\Common\XML\DOM\Node;
  */
 class CalendarBuilder
 {
-	/**	@var		string		$title		Title of iCal Root Node */
-	protected string $title;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$title		Title of iCal Root Node
 	 *	@return		void
 	 */
-	public function __construct( string $title = "GanttProjectMeetings" )
+	public function __construct( protected string $title = "GanttProjectMeetings" )
 	{
-		$this->title	= $title;
 	}
 
 	/**

@@ -55,10 +55,8 @@ class Quick
 	 */
 	public static function sort( array &$array, ?int $first = NULL, ?int $last = NULL ): void
 	{
-		if( is_null( $first ) )
-			$first = 0;
-		if( is_null( $last ) )
-			$last = count( $array ) - 1;
+		$first ??= 0;
+		$last ??= count( $array ) - 1;
 		if( $first < $last )
 		{
 			$middle		= intdiv( $first + $last, 2 );

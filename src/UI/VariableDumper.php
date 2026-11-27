@@ -45,8 +45,8 @@ define( 'SERVICE_TEST_VAR_DUMP', 1 );
  */
 class VariableDumper
 {
-	const MODE_PRINT	= 0;
-	const MODE_DUMP		= 1;
+	const int MODE_PRINT	= 0;
+	const int MODE_DUMP		= 1;
 
 	public static string $modePrintIndentSign	= ". ";
 	public static int $modePrintIndentSize		= 2;

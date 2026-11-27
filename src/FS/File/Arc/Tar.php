@@ -34,6 +34,7 @@ use CeusMedia\Common\FS\File\Reader as FileReader;
 use CeusMedia\Common\FS\File\Writer as FileWriter;
 use CeusMedia\Common\FS\Folder\Editor as FolderEditor;
 use Exception;
+use RuntimeException;
 
 /**
  *	Tar File allows creation and manipulation of tar archives.
@@ -89,6 +90,8 @@ class Tar
 		$fileName	= str_replace( "./", "", $fileName );
 		// Get file information
 		$fileInfo	= stat( $fileName );
+		if( FALSE === $fileInfo )
+			throw new RuntimeException( 'Reading information of file "'.$fileName.'" failed' );
 		$file		= new FileReader( $fileName );
 
 		// Add file to processed data
@@ -113,6 +116,7 @@ class Tar
 	 *	@access		public
 	 *	@param		string		$dirName			Path of Folder to add
 	 *	@return		bool
+	 *	@throws		RuntimeException	if folder information cannot be read
 	 */
 	public function addFolder( string $dirName ): bool
 	{
@@ -120,6 +124,8 @@ class Tar
 			return FALSE;
 		// Get folder information
 		$fileInfo = stat( $dirName );
+		if( FALSE === $fileInfo )
+			throw new RuntimeException( 'Reading information of folder "'.$dirName.'" failed' );
 		// Add folder to processed data
 		$this->numFolders++;
 		$activeDir				= &$this->folders[];
@@ -173,10 +179,7 @@ class Tar
 	 */
 	public function containsFile( string $fileName ): bool
 	{
-		foreach( $this->files as $information )
-			if( $information['name'] == $fileName )
-				return TRUE;
-		return FALSE;
+		return array_any( $this->files, fn( $information ) => $information['name'] == $fileName );
 	}
 
 	/**
@@ -187,10 +190,7 @@ class Tar
 	 */
 	public function containsFolder( string $dirName ): bool
 	{
-		foreach( $this->folders as $information )
-			if( $information['name'] == $dirName )
-				return TRUE;
-		return FALSE;
+		return array_any( $this->folders, fn( $information ) => $information['name'] == $dirName );
 	}
 
 	/**
@@ -198,12 +198,15 @@ class Tar
 	 *	@access		public
 	 *	@param		string|NULL		$targetPath			Path to extract to
 	 *	@return		int				Number of extracted Files
+	 *	@throws		RuntimeException	if current working directory cannot be detected
 	 */
 	public function extract( ?string $targetPath = NULL ): int
 	{
 		$counter	= 0;
 		if( $targetPath ){
 			$cwd	= getCwd();
+			if( FALSE === $cwd )
+				throw new RuntimeException( 'Detecting current working directory failed' );
 			FolderEditor::createFolder( $targetPath );
 			chdir( $targetPath );
 		}
@@ -480,7 +483,7 @@ class Tar
 	protected function readTar( string $fileName ): bool
 	{
  		$file	= new FileReader( $fileName );
-		$this->content = $file->readString() ?? '';
+		$this->content = $file->readString();
 		// Parse the TAR file
 		return $this->parseTar();
 	}

@@ -48,8 +48,6 @@ class Registry
 	/** @var self[] $instances */
 	protected static array $instances		= [];
 
-	protected string $poolKey;
-
 	/**
 	 *	Returns registered Object statically.
 	 *	@access		public
@@ -73,8 +71,7 @@ class Registry
 	public static function getInstance( ?string $poolKey = NULL ): self
 	{
 		$poolKey	??= static::$defaultPoolKey;
-		if( !isset( self::$instances[$poolKey] ) )
-			self::$instances[$poolKey]	= new self( $poolKey );
+		self::$instances[$poolKey] ??= new self( $poolKey );
 		return self::$instances[$poolKey];
 	}
 
@@ -99,9 +96,8 @@ class Registry
 	 *	@param		string		$poolKey
 	 *	@return		void
 	 */
-	protected function __construct( string $poolKey )
+	protected function __construct( protected string $poolKey )
 	{
-		$this->poolKey = $poolKey;
 		if( !( isset( $GLOBALS[$this->poolKey] ) && is_array( $GLOBALS[$this->poolKey] ) ) )
 			$GLOBALS[$this->poolKey]	= [];
 	}

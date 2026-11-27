@@ -54,9 +54,6 @@ use InvalidArgumentException;
  */
 class FileEditor
 {
-	/** @var		string		$fileName		File Name of XML File */
-	protected string $fileName;
-
 	/** @var		Node		$xmlTree		... */
 	protected Node $xmlTree;
 
@@ -66,10 +63,9 @@ class FileEditor
 	 *	@param		string		$fileName		File Name of XML File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
-		$this->xmlTree	= FileReader::load( $fileName );
+		$this->xmlTree	= FileReader::load( $this->fileName );
 	}
 
 	/**

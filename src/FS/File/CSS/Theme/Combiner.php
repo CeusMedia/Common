@@ -43,9 +43,9 @@ use CeusMedia\Common\FS\File\CSS\Combiner as CssCombiner;
  */
 class Combiner extends CssCombiner
 {
-	public const PROTOCOL_NONE		= 0;
-	public const PROTOCOL_HTTP		= 1;
-	public const PROTOCOL_HTTPS		= 2;
+	public const int PROTOCOL_NONE		= 0;
+	public const int PROTOCOL_HTTP		= 1;
+	public const int PROTOCOL_HTTPS		= 2;
 
 	protected int $protocol			= self::PROTOCOL_NONE;
 
@@ -55,6 +55,7 @@ class Combiner extends CssCombiner
 	 *	@param		string		$content		Content of Style File
 	 *	@return		string		Revised Content of Style File
 	 */
+	#[\Override]
 	protected function reviseStyle( string $content ): string
 	{
 		if( $this->protocol == self::PROTOCOL_HTTP ){

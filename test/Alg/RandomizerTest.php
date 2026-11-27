@@ -16,6 +16,9 @@ namespace CeusMedia\CommonTest\Alg;
 
 use CeusMedia\Common\Alg\Randomizer;
 use CeusMedia\CommonTest\BaseCase;
+use RuntimeException;
+use InvalidArgumentException;
+use UnderflowException;
 
 /**
  *	TestUnit of Alg_Randomizer.
@@ -51,7 +54,7 @@ class RandomizerTest extends BaseCase
 		self::assertTrue( $creation );
 
 		$assertion	= 1;
-		$creation	= strlen( $string );
+		$creation	= mb_strlen( $string );
 		self::assertEquals( $assertion, $creation );
 
 		$creation	= (bool) preg_match( "@^[a-zA-Z0-9]$@", $string );
@@ -65,7 +68,7 @@ class RandomizerTest extends BaseCase
 		self::assertTrue( $creation );
 
 		$assertion	= 20;
-		$creation	= strlen( $string );
+		$creation	= mb_strlen( $string );
 		self::assertEquals( $assertion, $creation );
 
 		$creation	= (bool) preg_match( "@^[a-z]{20}$@", $string );
@@ -93,7 +96,7 @@ class RandomizerTest extends BaseCase
 	{
 		$this->randomizer->unique	= TRUE;
 		$random		= $this->randomizer->get( 45 );
-		$unique		= join( array_keys( array_flip( str_split( $random ) ) ) );
+		$unique		= join( array_keys( array_flip( mb_str_split( $random ) ) ) );
 		self::assertEquals( $unique, $random );
 	}
 
@@ -108,7 +111,7 @@ class RandomizerTest extends BaseCase
 		$string		= $this->randomizer->get( 240 );
 
 		self::assertIsString( $string );
-		self::assertEquals( 240, strlen( $string ) );
+		self::assertEquals( 240, mb_strlen( $string ) );
 	}
 
 	/**
@@ -205,5 +208,41 @@ class RandomizerTest extends BaseCase
 
 		$this->expectException( 'RuntimeException' );
 		$this->randomizer->get( 5, 30 );
+	}
+
+	public function test_get_withMultibyteSigns_returnsValidUtf8()
+	{
+		$randomizer	= new Randomizer();
+		$randomizer->configure( FALSE, FALSE, FALSE, TRUE, 0 );
+		$randomizer->signs	= '§äöü€';
+		for( $i=0; $i<20; $i++ ){
+			$creation	= $randomizer->get( 4 );
+			self::assertTrue( mb_check_encoding( $creation, 'UTF-8' ) );
+			self::assertSame( 4, mb_strlen( $creation ) );
+			self::assertSame( 4, count( array_unique( mb_str_split( $creation ) ) ) );
+		}
+	}
+
+	public function test_get_withMultibyteSigns_inUniqueMode_expectUnderflowException()
+	{
+		$this->expectException( UnderflowException::class );
+		$randomizer	= new Randomizer();
+		$randomizer->configure( FALSE, FALSE, FALSE, TRUE, 0 );
+		$randomizer->signs	= '§äöü€';
+		$randomizer->get( 5 );
+	}
+
+	public function test_strength_outOfRange_expectException()
+	{
+		$this->expectException( InvalidArgumentException::class );
+		$this->randomizer->strength	= 101;
+	}
+
+	public function test_get_usesConfiguredStrength()
+	{
+		$this->randomizer->maxTurns	= 1;
+		$this->randomizer->strength	= 100;
+		$this->expectException( RuntimeException::class );
+		$this->randomizer->get( 5 );
 	}
 }

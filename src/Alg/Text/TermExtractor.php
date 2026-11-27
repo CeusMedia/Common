@@ -32,6 +32,7 @@ namespace CeusMedia\Common\Alg\Text;
 
 use CeusMedia\Common\Exception\FileNotExisting as FileNotExistingException;
 use CeusMedia\Common\FS\File\Editor as FileEditor;
+use RuntimeException;
 
 /**
  *	Extracts Terms from a Text Document.
@@ -58,14 +59,13 @@ class TermExtractor
 		$lines	= explode( "\n", $text );
 		$blacklist	= self::$blacklist;
 		if( !self::$backlistCaseSensitive )
-			$blacklist	= array_map( 'strtolower', $blacklist );
+			$blacklist	= array_map( strtolower(...), $blacklist );
 		foreach( $lines as $line ){
 			$words	= explode( " ", trim( $line ) );
 			foreach( $words as $word ){
 				$word	= trim( $word );
-				$word	= preg_replace( "@^\(@i", "", $word );
-				$word	= preg_replace( "@\)$@i", "", $word );
-				$word	= preg_replace( "@\p{Po}+$@i", "", $word );
+				$word	= preg_replace( ['@^\(@i', '@\)$@i', '@\p{Po}+$@i'], '', $word )
+					?? throw new RuntimeException( 'Cleaning term failed: '.preg_last_error_msg() );
 				$word	= trim( $word );
 				if( strlen( $word ) < 2 )
 					continue;
@@ -74,8 +74,7 @@ class TermExtractor
 				if( in_array( $search, $blacklist ) )
 					continue;
 
-				if( !isset( $list[$word] ) )
-					$list[$word]	= 0;
+				$list[$word] ??= 0;
 				$list[$word]++;
 			}
 		}

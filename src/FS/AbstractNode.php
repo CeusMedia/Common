@@ -25,7 +25,14 @@ namespace CeusMedia\Common\FS;
  */
 abstract class AbstractNode
 {
-	protected string $pathName;
+	public string $pathName {
+		set {
+			$value	= trim( $value );
+			if( $value !== '/' )
+				$value	= rtrim( $value, '/' );
+			$this->pathName	= $value;
+		}
+	}
 
 	/**
 	 *	Static constructor.
@@ -55,9 +62,6 @@ abstract class AbstractNode
 
 	public function setPathName( string $pathName ): self
 	{
-		$pathName	= trim( $pathName );
-		if( $pathName !== '/' )
-			$pathName	= rtrim( $pathName, '/' );
 		$this->pathName	= $pathName;
 		return $this;
 	}

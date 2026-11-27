@@ -88,10 +88,7 @@ class Rule
 
 	public function hasPropertyByKey( string $key ): bool
 	{
-		foreach( $this->properties as $property )
-			if( $key == $property->getKey() )
-				return TRUE;
-		return FALSE;
+		return array_any( $this->properties, fn( $property ) => $key == $property->getKey() );
 	}
 
 	public function removeProperty( Property $property ): bool
@@ -125,7 +122,7 @@ class Rule
 			$property	= $this->getPropertyByKey( $key );
 			$property->setValue( $value );
 		}
-		catch( Exception $e ){
+		catch( Exception ){
 			$this->properties[]	= new Property( $key, $value );
 		}
 		return TRUE;

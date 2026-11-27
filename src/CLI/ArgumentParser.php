@@ -67,9 +67,12 @@ class ArgumentParser extends Dictionary
 		$input		= is_string( $input ) ? ( preg_split( '/ +/', $input ) ?: [] ) : $input;
 		if( !$fallBackOnEmptyPair && in_array( 'fallBackOnEmptyPair', $input, TRUE ) )
 			$fallBackOnEmptyPair	= TRUE;
+		$delimiter	= self::$delimiterAssign;
+		if( '' === $delimiter )
+			throw new RuntimeException( 'Assignment delimiter must not be empty' );
 		foreach( $input as $argument ){
-			if( substr_count( $argument, self::$delimiterAssign ) || $fallBackOnEmptyPair ){
-				$parts	= explode( self::$delimiterAssign, $argument, 2 );
+			if( substr_count( $argument, $delimiter ) || $fallBackOnEmptyPair ){
+				$parts	= explode( $delimiter, $argument, 2 );
 				$key	= array_shift( $parts );
 				$value	= $parts ? $parts[0] : NULL;
 				$parameters[$key]	= $value;
@@ -100,7 +103,7 @@ class ArgumentParser extends Dictionary
 	public static function parseFromCurrentCall( array $shortcuts = [], bool $fallBackOnEmptyPair = FALSE ): array
 	{
 		global $argv;
-		list( $arguments, $parameters )	= self::parse( $argv, $shortcuts, $fallBackOnEmptyPair );
+		[$arguments, $parameters]	= self::parse( $argv, $shortcuts, $fallBackOnEmptyPair );
 		$call	= array_shift( $arguments );
 		return [$arguments, $parameters, $call, getcwd()];
 	}
@@ -128,6 +131,7 @@ class ArgumentParser extends Dictionary
 	 *	@return		void
 	 *	@deprecated	use ::parse or ::parseFromCurrentCall instead
 	 */
+	#[\Deprecated( message: 'use ::parse() or ::parseFromCurrentCall() instead' )]
 	public function parseArguments( bool $fallBackOnEmptyPair = FALSE ): void
 	{
 		$request	= new RequestReceiver( $fallBackOnEmptyPair );

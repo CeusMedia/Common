@@ -435,7 +435,6 @@ new QueueDaemon( 0 );      // runs until the process is stopped
 `CLI::ls()` lists a folder with sizes, rights and dates, `CLI::charTable()` prints a range of
 Unicode characters.
 
-!!! warning "Downloader in 1.1.1"
-    If the server sends a `Content-Length`, `CLI\Downloader` writes into a temporary file with a
-    wrong path and the file is not saved. Use [`Net\Reader`](../api/Net/Reader.md) or
-    [`Net\CURL`](../api/Net/CURL.md) instead, see [Network](network.md).
+!!! info "Fixed in 1.2.0"
+    In 1.1.1, `CLI\Downloader` wrote into a temporary file with a wrong path (next to the temp folder)
+    and the file was not saved if the server sent a `Content-Length`. Since 1.2.0 the download works.

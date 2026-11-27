@@ -59,14 +59,18 @@ class Element extends SimpleXMLElement
 	 *	@param		string|NULL				$nsURI				Namespace URI of attribute
 	 *	@return		void
 	 *	@throws		RuntimeException		if attribute is already set
+	 *	@throws		RuntimeException		if document namespaces cannot be read
 	 *	@throws		RuntimeException		if namespace prefix is neither registered nor given
 	 */
 //	public function addAttribute( string $qualifiedName, string $value, $namespace = NULL, ?string $nsURI = NULL ): void
 //	public function addAttribute( string $qualifiedName, $value = NULL, ?string $namespace = NULL, ?string $nsURI = NULL ): void
+	#[\Override]
 	public function addAttribute( string $qualifiedName, $value = NULL, ?string $namespace = NULL, ?string $nsURI = NULL ): void
 	{
 		if( NULL !== $namespace ) {
-			$namespaces	= $this->getDocNamespaces() ?: [];
+			$namespaces	= $this->getDocNamespaces();
+			if( FALSE === $namespaces )
+				throw new RuntimeException( 'Reading document namespaces failed' );
 			$key		= $namespace.':'.$qualifiedName;
 			if( $this->hasAttribute( $qualifiedName, $namespace ) )
 				throw new RuntimeException( 'Attribute "'.$qualifiedName.'" is already set' );
@@ -93,6 +97,8 @@ class Element extends SimpleXMLElement
 	{
 		$node		= dom_import_simplexml( $this );
 		$document	= $node->ownerDocument;
+		if( NULL === $document )
+			throw new RuntimeException( 'Element is not attached to a document' );
 		$node->appendChild( $document->createCDATASection( $text ) );
 	}
 
@@ -104,14 +110,18 @@ class Element extends SimpleXMLElement
 	 *	@param		string|NULL 	$namespace	Namespace prefix of child element
 	 *	@param		string|NULL		$nsURI		Namespace URI of child element
 	 *	@return		static|NULL
+	 *	@throws		RuntimeException		if document namespaces cannot be read
 	 *	@throws		RuntimeException		if namespace prefix is neither registered nor given
 	 */
 //	public function addChild( string $qualifiedName, ?string $value = NULL, ?string $namespace = NULL, ?string $nsURI = NULL ): self
 //	public function addChild( string $qualifiedName, $value = NULL, ?string $namespace = NULL, ?string $nsURI = NULL ): self
+	#[\Override]
 	public function addChild( string $qualifiedName, ?string $value = NULL, ?string $namespace = NULL, ?string $nsURI = NULL ): ?static
 	{
 		if( $namespace ) {
 			$namespaces	= $this->getDocNamespaces();
+			if( FALSE === $namespaces )
+				throw new RuntimeException( 'Reading document namespaces failed' );
 			$key		= $namespace.':'.$qualifiedName;
 			if( array_key_exists( $namespace, $namespaces ) )
 				$child	= parent::addChild( $qualifiedName, NULL, $namespaces[$namespace] );
@@ -139,6 +149,8 @@ class Element extends SimpleXMLElement
 	public function addChildCData( string $qualifiedName, string $text, ?string $namespace = NULL, ?string $nsURI = NULL ): self
 	{
 		$child	= $this->addChild( $qualifiedName, NULL, $namespace, $nsURI );
+		if( NULL === $child )
+			throw new RuntimeException( 'Adding child element "'.$qualifiedName.'" failed' );
 		$child->addCData( $text );
 		return $child;
 	}
@@ -275,7 +287,7 @@ class Element extends SimpleXMLElement
 	public function remove(): void
 	{
 		$dom	= dom_import_simplexml( $this );
-		$dom->parentNode->removeChild( $dom );
+		$dom->parentNode?->removeChild( $dom );
 	}
 
 	public function removeChild( string $qualifiedName, ?int $number = NULL ): void
@@ -285,7 +297,7 @@ class Element extends SimpleXMLElement
 			if( $nodeName == $qualifiedName ){
 				if( $number === NULL || $nr === $number ){
 					$dom	= dom_import_simplexml( $child );
-					$dom->parentNode->removeChild( $dom );
+					$dom->parentNode?->removeChild( $dom );
 				}
 				$nr++;
 			}
@@ -328,12 +340,17 @@ class Element extends SimpleXMLElement
 	public function setValue( ?string $value, bool $cdata = FALSE ): self
 	{
 		$value	= preg_replace( "/(.*)<!\[CDATA\[(.*)\]\]>(.*)/iU", "\\1\\2\\3", $value ?? '' );
+		if( NULL === $value )
+			throw new RuntimeException( 'Removing CDATA markers failed' );
 		//  string is known or detected to be CDATA
 		if( $cdata || preg_match( '/[&<]/', $value ) ) {
 			//  import node in DOM
 			$dom	= dom_import_simplexml( $this );
 			//  create a new CDATA section
-			$cdata	= $dom->ownerDocument->createCDATASection( $value );
+			$document	= $dom->ownerDocument;
+			if( NULL === $document )
+				throw new RuntimeException( 'Element is not attached to a document' );
+			$cdata	= $document->createCDATASection( $value );
 			//  clear node content
 			$dom->nodeValue	= "";
 			//  add CDATA section

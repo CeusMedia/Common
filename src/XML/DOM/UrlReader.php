@@ -46,9 +46,6 @@ use Exception;
  */
 class UrlReader
 {
-	/**	@var		string				$url			URL of XML File */
-	protected string $url;
-
 	/**	@var		array				$mimeTypes		List of acceptable Response MIME Type */
 	public static array $mimeTypes		= [
 		'application/xml',
@@ -65,9 +62,8 @@ class UrlReader
 	 *	@param		string		$url			URL of XML File
 	 *	@return		void
 	 */
-	public function __construct( string $url )
+	public function __construct( protected string $url )
 	{
-		$this->url	= $url;
 	}
 
 	/**

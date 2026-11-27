@@ -114,10 +114,8 @@ class Validator
 			$this->error['message']	= sprintf( $msg, $error, $line );
 			$this->error['line']	= $line;
 			$this->error['xml']		= $xml;
-			xml_parser_free( $parser );
 			return FALSE;
 		}
-		xml_parser_free( $parser );
 		return TRUE;
 	}
 }

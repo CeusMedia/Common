@@ -46,7 +46,7 @@ use CeusMedia\Common\XML\Element as XmlElement;
 class Validator
 {
 	/**	@var		string			XPath of alternate links: a link without rel attribute is an alternate link (RFC 4287, 4.2.7.2) */
-	protected const XPATH_LINK_ALTERNATE	= 'atom:link[@rel="alternate" or not(@rel)]';
+	protected const string XPATH_LINK_ALTERNATE	= 'atom:link[@rel="alternate" or not(@rel)]';
 
 	/**	@var		array			$errors			List of broken Atom Rules */
 	protected array $errors	= [];

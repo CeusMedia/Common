@@ -75,6 +75,11 @@ class CrawlerTest extends BaseCase
 		self::assertSame( 'http://host:8080/dir/page.html?x=2', Crawler::resolveUrl( $base, '?x=2' ) );
 		self::assertSame( 'https://other.org/a', Crawler::resolveUrl( $base, 'https://other.org/a' ) );
 		self::assertSame( 'http://cdn.org/b', Crawler::resolveUrl( $base, '//cdn.org/b' ) );
+		self::assertSame( 'http://host:8080/dir/page.html?q=1', Crawler::resolveUrl( $base, '#top' ) );
+		self::assertSame( 'http://host:8080/dir/with%20space.html', Crawler::resolveUrl( $base, 'with space.html' ) );
+		self::assertSame( 'http://host:8080/dir/%C3%BCmlaut.html', Crawler::resolveUrl( $base, 'ümlaut.html' ) );
+		self::assertSame( 'http://other.org/A', Crawler::resolveUrl( $base, 'HTTP://Other.ORG:80/A' ) );
+		self::assertSame( 'mailto:a@b.de', Crawler::resolveUrl( $base, 'mailto:a@b.de' ) );
 	}
 
 	public function testCrawl(): void
@@ -116,5 +121,29 @@ class CrawlerTest extends BaseCase
 	{
 		if( NULL === self::$process )
 			$this->markTestSkipped( 'Built-in web server could not be started (or cURL is missing)' );
+	}
+
+	public function testGetLinksFromDocumentUsesHtml5Parser(): void
+	{
+		$crawler	= new class( 'http://host/' ) extends Crawler {
+			public function parse( string $html, ?string $charset = NULL ): array
+			{
+				$this->charset	= $charset;
+				return $this->getLinksFromDocument( $this->getDocument( $html, 'http://host/dir/page.html' ), FALSE, 'http://host/dir/page.html' );
+			}
+		};
+		$html	= '<!DOCTYPE html><html><head><base href="/sub/"></head><body>'
+			.'<a href="über.html">Über <b>uns</b></a>'
+			.'<template><a href="hidden.html">x</a></template>'
+			.'<a href="#top">top</a><a href="mailto:a@b.de">mail</a>'
+			.'</body></html>';
+		self::assertSame( ['http://host/sub/%C3%BCber.html' => 'Über uns'], $crawler->parse( $html ) );
+
+		//  character set given by HTTP header (no meta tag)
+		$latin1	= mb_convert_encoding( '<a href="x.html">Grüße</a>', 'ISO-8859-1', 'UTF-8' );
+		self::assertSame( ['http://host/sub/x.html' => 'Grüße'], array_map( 'strval', $crawler->parse( '<base href="/sub/">'.$latin1, 'iso-8859-1' ) ) );
+
+		//  unknown character set: detected from content
+		self::assertSame( ['http://host/sub/x.html' => 'a'], $crawler->parse( '<base href="/sub/"><a href="x.html">a</a>', 'unknown' ) );
 	}
 }

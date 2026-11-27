@@ -91,6 +91,10 @@ class Paging extends OptionObject
 		$pages	= [];
 		if( $limit && $amount > $limit ){
 			$cover		= $this->getOption( 'coverage' );
+			if( !is_numeric( $cover ) )
+				throw new InvalidArgumentException( 'Option "coverage" must be numeric' );
+			//  numeric option (may be given as string) is used as number of pages
+			$cover	= (int) $cover;
 			$extreme	= $this->getOption( 'extreme' );
 			$more		= $this->getOption( 'more' );
 			//  reset invalid negative offsets
@@ -182,7 +186,7 @@ class Paging extends OptionObject
 			throw new InvalidArgumentException( 'Button Label cannot be empty.' );
 		$spanClass	= $this->getOption( $spanClass ) ?: '';
 		if( $offset !== NULL ){
-			$linkClass	= (string) $this->getOption( $linkClass );
+			$linkClass	= NULL !== $linkClass ? (string) $this->getOption( $linkClass ) : '';
 			$url		= $this->buildLinkUrl( $offset );
 			$key		= $key ? $this->getOption( 'key_'.$key ) : "";
 #			if( $label == $text )

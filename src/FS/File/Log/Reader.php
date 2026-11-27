@@ -43,18 +43,14 @@ use CeusMedia\Common\FS\File\Reader as FileReader;
  */
 class Reader
 {
-	/**	@var		string		$fileName		URI of file with absolute path */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		URI of File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName = $fileName;
 	}
 
 	/**

@@ -70,6 +70,7 @@ class NodeSet implements Countable
 	 *	@access		public
 	 *	@return 	int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->getNodes() );

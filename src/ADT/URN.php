@@ -43,7 +43,7 @@ use InvalidArgumentException;
  *	@link			https://github.com/CeusMedia/Common
  *	@see			https://www.ietf.org/rfc/rfc2141.txt
  */
-class URN
+class URN implements \Stringable
 {
 	public string $nid;
 
@@ -51,7 +51,7 @@ class URN
 
 	public function __construct( string $nid, ?string $nss = NULL )
 	{
-		$nid	= preg_replace( "/^urn:/i", "", $nid );
+		$nid	= preg_replace( "/^urn:/i", "", $nid ) ?? $nid;
 		if( $nss === NULL && preg_match( "/^\S+:\S+$/", $nid ) ){
 			$parts	= explode( ":", $nid );
 			$nid	= array_shift( $parts );
@@ -75,7 +75,7 @@ class URN
 	{
 		$urn	= (string) $this;
 		if( $withoutPrefix )
-			$urn	= preg_replace( "/^urn:/", "", $urn );
+			$urn	= preg_replace( "/^urn:/", "", $urn ) ?? $urn;
 		return $urn;
 	}
 
@@ -100,6 +100,7 @@ class URN
 		return $this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return "urn:".$this->nid.":".$this->nss;

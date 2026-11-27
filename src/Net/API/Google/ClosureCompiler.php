@@ -47,9 +47,7 @@ use RuntimeException;
  */
 class ClosureCompiler
 {
-	protected const URL = 'https://closure-compiler.appspot.com/compile';
-
-	protected array $options;
+	protected const string URL = 'https://closure-compiler.appspot.com/compile';
 
 	/**
 	 *
@@ -57,13 +55,12 @@ class ClosureCompiler
 	 *
 	 * fallbackFunc : default array($this, 'fallback');
 	 */
-	public function __construct( array $options = [] )
+	public function __construct( protected array $options = [] )
 	{
 		Deprecation::getInstance()
 			->setErrorVersion( '1.1' )
 			->setExceptionVersion( '1.2' )
 			->message( 'Google has shut down the Closure Compiler web service API, use the Closure Compiler application or another minifier instead' );
-		$this->options	= $options;
 	}
 
 	protected function compile( string $js, bool $returnErrors = FALSE ): string

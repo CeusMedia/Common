@@ -54,11 +54,11 @@ class Reader
 	 *	@access		public
 	 *	@static
 	 *	@param		File|string		$file		Name of File to load
-	 *	@return		string|NULL
+	 *	@return		string
 	 *	@throws		FileNotExistingException	if strict and file is not existing or given path is not a file
 	 *	@throws		IoException					if strict and file is not readable
 	 */
-	public static function load( File|string $file ): string|NULL
+	public static function load( File|string $file ): string
 	{
 		$reader	= new self( $file, FALSE );
 		return $reader->readString();
@@ -273,24 +273,26 @@ class Reader
 	 *	@return		array
 	 *	@throws		FileNotExistingException	if file is not existing, not readable or given path is not a file
 	 *	@throws		IoException					if strict and file is not readable
+	 *	@throws		RuntimeException			if splitting content into lines failed
 	 */
  	public function readArray(): array
 	{
 		$content	= $this->readString();
-		if( NULL === $content )
-			return [];
-		return preg_split( '/\r*\n/', $content );
+		$lines	= preg_split( '/\r*\n/', $content );
+		if( FALSE === $lines )
+			throw new RuntimeException( 'Splitting content of file "'.$this->file->getPathName().'" into lines failed' );
+		return $lines;
 	}
 
 	/**
 	 *	Reads set file and returns it as string.
 	 *	@access		public
-	 *	@return		string|NULL
+	 *	@return		string
 	 *	@throws		FileNotExistingException	if file is not existing, not readable or given path is not a file
 	 *	@throws		IoException					if strict and file is not readable
 	 */
- 	public function readString(): ?string
+ 	public function readString(): string
 	{
-		return $this->file->getContent();
+		return $this->file->getContent( TRUE );
 	}
 }

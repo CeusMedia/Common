@@ -48,7 +48,7 @@ class Compressor
 	public string $prefix		= "";
 
 	/**	@var		array			$statistics		Statistical Data */
-	public array $statistics	= [];
+	public protected(set) array $statistics	= [];
 
 	/**	@var		string			$suffix			Suffix of compressed File Name */
 	public string $suffix		= ".min";

@@ -53,11 +53,14 @@ class DefinitionValidator
 	 *	@param		string|NULL		$predicateClass		Class Name of Predicate Class
 	 *	@param		string|NULL		$validatorClass		Class Name of Predicate Validator Class
 	 *	@return		void
+	 *	@throws		InvalidArgumentException	if validator class is not a predicate validator
 	 */
 	public function __construct( ?string $predicateClass = NULL, ?string $validatorClass = NULL )
 	{
 		$predicateClass		??= Predicates::class;
 		$validatorClass		??= PredicateValidator::class;
+		if( !is_a( $validatorClass, PredicateValidator::class, TRUE ) )
+			throw new InvalidArgumentException( 'Validator class "'.$validatorClass.'" must extend '.PredicateValidator::class );
 		$this->validator	= new $validatorClass( $predicateClass );
 	}
 

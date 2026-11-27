@@ -46,9 +46,6 @@ class Reader extends LogReader
 	/*	@var		string		$patterns		RegEx Patterns to parse Line */
 	protected string $patterns	= "@^([0-9]+) \[([0-9:. -]+)\] ([a-z0-9:.-]+) (.*) (.*) \"(.*)\"$@si";
 
-	/*	@var		string		$skip			Remote Address to skip (own Requests) */
-	protected string $skip;
-
 	/*	@var		array		$data			Array of Data from parsed Lines */
 	protected array $data	= [];
 
@@ -60,10 +57,9 @@ class Reader extends LogReader
 	 *	@param		bool		$autoParse		Flag: parse LogFile automatically
 	 *	@return		void
 	 */
-	public function __construct( string $logFile, string $skip, bool $autoParse = FALSE )
+	public function __construct( string $logFile, protected string $skip, bool $autoParse = FALSE )
 	{
 		parent::__construct( $logFile );
-		$this->skip		= $skip;
 		if( $autoParse )
 			$this->parse();
 	}

@@ -96,6 +96,6 @@ class LanguageValidator
 	public static function validate( string $language, array $allowed, ?string $default = NULL ): string
 	{
 		$validator	= new LanguageValidator( $allowed, $default );
-		return $validator->getLanguage( $language );
+		return $validator->getLanguage( $language ) ?? $validator->default;
 	}
 }

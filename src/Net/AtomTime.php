@@ -50,11 +50,14 @@ use DateTimeZone;
  */
 class AtomTime
 {
-	/**	@var		string				$url			URL for Server Request */
+	/**	@var		string				$hostName		Host name or IP of NTP server */
 	protected static string $hostName	= 'ptbtime1.ptb.de';
 
-	/**	@var		integer				$url			Port for Server Request */
+	/**	@var		integer				$hostPort		UDP port of NTP server */
 	protected static int $hostPort		= 123;
+
+	/**	@var		integer				$timeout		Seconds to wait for response */
+	protected static int $timeout		= 5;
 
 	/**
 	 *	@param		DateTimeZone|NULL		$dateTimeZone
@@ -64,21 +67,46 @@ class AtomTime
 	public static function get( ?DateTimeZone $dateTimeZone = NULL ): DateTime
 	{
 		$hostIp		= 'udp://' . gethostbyname( self::$hostName );
-		$resource	= fsockopen( $hostIp, self::$hostPort, $errNumber, $errMessage, 5 );
+		$resource	= @fsockopen( $hostIp, self::$hostPort, $errNumber, $errMessage, self::$timeout );
 		if( !$resource )
-			throw new IoException( $errMessage );
+			throw new IoException( 'Connecting time server '.self::$hostName.' failed: '.$errMessage );
+		stream_set_timeout( $resource, self::$timeout );
 
-		fwrite( $resource, chr( 0x1B ) . str_repeat( chr( 0x00 ), 47 ) );
-		$response = fread( $resource, 48 );
+		//  NTP request: version 3, mode 3 (client)
+		$sent		= @fwrite( $resource, chr( 0x1B ) . str_repeat( chr( 0x00 ), 47 ) );
+		$response	= FALSE !== $sent ? @fread( $resource, 48 ) : FALSE;
+		$timedOut	= stream_get_meta_data( $resource )['timed_out'];
 		fclose( $resource );
+		if( $timedOut )
+			throw new IoException( 'No response from time server '.self::$hostName.' within '.self::$timeout.' seconds' );
 		if( FALSE === $response || 48 > strlen( $response ) )
 			throw new IoException( 'Invalid response from time server '.self::$hostName );
 		$data = unpack( 'N12', $response );
+		if( FALSE === $data )
+			throw new IoException( 'Invalid response from time server '.self::$hostName );
 		$time = sprintf( '%u', $data[9] ) - 2_208_988_800;
 		$dateTime = DateTime::createFromFormat('U', (string) $time, new DateTimeZone('UTC'));
+		if( FALSE === $dateTime )
+			throw new IoException( 'Invalid time received from time server '.self::$hostName );
 		if( $dateTimeZone !== NULL )
 			$dateTime->setTimezone( $dateTimeZone );
 		return $dateTime;
+	}
+
+	/**
+	 *	Sets NTP server to request, default: ptbtime1.ptb.de, port 123.
+	 *	@access		public
+	 *	@static
+	 *	@param		string		$hostName		Host name or IP of NTP server
+	 *	@param		integer		$port			UDP port of NTP server
+	 *	@param		integer		$timeout		Seconds to wait for response, at least 1
+	 *	@return		void
+	 */
+	public static function setServer( string $hostName, int $port = 123, int $timeout = 5 ): void
+	{
+		self::$hostName	= $hostName;
+		self::$hostPort	= $port;
+		self::$timeout	= max( 1, $timeout );
 	}
 
 	/**

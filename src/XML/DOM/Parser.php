@@ -36,6 +36,7 @@ use CeusMedia\Common\ADT\OptionObject;
 use DOMDocument;
 use DOMNode;
 use Exception;
+use RuntimeException;
 
 /**
  *	Parses an XML Document to a Tree of XML_DOM_Nodes.
@@ -65,9 +66,12 @@ class Parser extends OptionObject
 	 *	Returns DOM Document.
 	 *	@access		public
 	 *	@return		DOMDocument
+	 *	@throws		RuntimeException	if no XML has been loaded, yet
 	 */
 	public function getDocument(): DOMDocument
 	{
+		if( NULL === $this->document )
+			throw new RuntimeException( 'No XML has been loaded, yet' );
 		return $this->document;
 	}
 
@@ -102,14 +106,13 @@ class Parser extends OptionObject
 	public function parse( string $xml ): Node
 	{
 		$this->loadXml( $xml );
-		$root	= $this->document->firstChild;
-		while( $root->nodeType === XML_COMMENT_NODE )
-			$root	= $root->nextSibling;
+		$root	= $this->getDocument()->documentElement;
+		if( NULL === $root )
+			throw new RuntimeException( 'XML document has no root element' );
 
 		$tree	= new Node( $root->nodeName );
-		if( $root->hasAttributes())
-			foreach( $root->attributes as $attributeNode )
-				$tree->setAttribute( $attributeNode->nodeName, $attributeNode->nodeValue );
+		foreach( $root->attributes as $attributeNode )
+			$tree->setAttribute( $attributeNode->nodeName, $attributeNode->nodeValue ?? '' );
 
 		$this->parseRecursive( $root, $tree );
 		return $tree;
@@ -132,7 +135,7 @@ class Parser extends OptionObject
 					if( !$this->parseRecursive( $child, $node ) )
 						$node->setContent( $child->textContent );
 					foreach( $attributes as $attribute)
-						$node->setAttribute( $attribute->nodeName, $attribute->nodeValue );
+						$node->setAttribute( $attribute->nodeName, $attribute->nodeValue ?? '' );
 					$tree->addChild( $node );
 					break;
 				case XML_TEXT_NODE:

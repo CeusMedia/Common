@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\FS\File;
 
 use CeusMedia\Common\Exception\FileNotExisting;
+use CeusMedia\Common\FS\File\Permissions;
 use CeusMedia\Common\FS\File\Reader;
 use CeusMedia\CommonTest\BaseCase;
 use RuntimeException;
@@ -111,20 +112,58 @@ class ReaderTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 	}
 
+	/**
+	 *	Tests Method 'getGroup'.
+	 *	@access		public
+	 *	@return		void
+	 */
 	public function testGetGroup()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->reader->getGroup();
-		self::assertEquals( $assertion, $creation );
+		$groupId	= filegroup( $this->fileName );
+		$group		= posix_getgrgid( (int) $groupId );
+
+		self::assertEquals( $groupId, $this->reader->getGroup( FALSE ) );
+		$assertion	= is_array( $group ) ? $group['name'] : $groupId;
+		self::assertEquals( $assertion, $this->reader->getGroup() );
 	}
 
+	/**
+	 *	Tests Exception of Method 'getGroup'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetGroupException()
+	{
+		$this->expectException( FileNotExisting::class );
+		$reader		= new Reader( "not_existing", FALSE );
+		$reader->getGroup();
+	}
+
+	/**
+	 *	Tests Method 'getOwner'.
+	 *	@access		public
+	 *	@return		void
+	 */
 	public function testGetOwner()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->reader->getOwner();
-		self::assertEquals( $assertion, $creation );
+		$userId		= fileowner( $this->fileName );
+		$user		= posix_getpwuid( (int) $userId );
+
+		self::assertEquals( $userId, $this->reader->getOwner( FALSE ) );
+		$assertion	= is_array( $user ) ? $user['name'] : $userId;
+		self::assertEquals( $assertion, $this->reader->getOwner() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'getOwner'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetOwnerException()
+	{
+		$this->expectException( FileNotExisting::class );
+		$reader		= new Reader( "not_existing", FALSE );
+		$reader->getOwner();
 	}
 
 	/**
@@ -144,12 +183,30 @@ class ReaderTest extends BaseCase
 		self::assertEquals( $assertion, $creation );
 	}
 
+	/**
+	 *	Tests Method 'getPermissions'.
+	 *	@access		public
+	 *	@return		void
+	 */
 	public function testGetPermissions()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->reader->getPermissions();
-		self::assertEquals( $assertion, $creation );
+		$permissions	= $this->reader->getPermissions();
+		self::assertInstanceOf( Permissions::class, $permissions );
+
+		$assertion	= substr( sprintf( '%o', fileperms( $this->fileName ) ), -4 );
+		self::assertEquals( $assertion, $permissions->getAsOctal() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'getPermissions'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testGetPermissionsException()
+	{
+		$this->expectException( FileNotExisting::class );
+		$reader		= new Reader( "not_existing", FALSE );
+		$reader->getPermissions();
 	}
 
 	/**

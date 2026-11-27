@@ -89,8 +89,7 @@ class SectionList
 	 */
 	public function addSection( string $section ): self
 	{
-		if( !isset( $this->list[$section] ) )
-			$this->list[$section] = [];
+		$this->list[$section] ??= [];
 		return $this;
 	}
 

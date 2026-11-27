@@ -32,6 +32,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\UI\Image;
 
+use RuntimeException;
+
 /**
  *	Creates and displays Error Image with Message.
  *	@category		Library
@@ -63,8 +65,10 @@ class Error
 	{
 		$image	= new Creator();
 		$image->create( $width, $height );
-		$image	= new Drawer( $image->getResource() );
+		$image	= new Drawer( $image->requireResource() );
 		$color	= $image->getColor( 255, 0, 0 );
+		if( NULL === $color )
+			throw new RuntimeException( 'Allocating error color failed' );
 		$image->drawBorder( $color, self::$borderWidth );
 		$image->drawString( $posX, $posY, $message, 3, $color );
 		Printer::showImage( $image->getImage(), IMAGETYPE_PNG, 100, self::$sendHeader );

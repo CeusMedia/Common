@@ -17,7 +17,7 @@
     "jabber": "cwuerker@ceusmedia.de"
   },
   "require": {
-    "php": "^8.3",
+    "php": "^8.5",
     "psr/simple-cache": "^3.0"
   },
   "require-dev": {

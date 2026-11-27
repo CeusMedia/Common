@@ -181,7 +181,7 @@ class TodoLister
 				];
 			}
 		}
-		catch( UnexpectedValueException $e ){
+		catch( UnexpectedValueException ){
 		}
 		catch( Exception $e ){
 			throw new RuntimeException( $e->getMessage(), $e->getCode(), $e );

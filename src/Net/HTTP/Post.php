@@ -49,9 +49,9 @@ use RuntimeException;
  */
 class Post
 {
-	public const TRANSPORT_NONE			= 0;
-	public const TRANSPORT_FOPEN		= 1;
-	public const TRANSPORT_CURL			= 2;
+	public const int TRANSPORT_NONE			= 0;
+	public const int TRANSPORT_FOPEN		= 1;
+	public const int TRANSPORT_CURL			= 2;
 
 	protected ?string $content			= NULL;
 

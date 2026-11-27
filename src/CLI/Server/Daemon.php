@@ -64,6 +64,7 @@ class Daemon extends Application
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function main(): void
 	{
 		while( !$this->shallQuit ){
@@ -99,6 +100,7 @@ class Daemon extends Application
 	 *	@param		string|NULL		$message		Message to show below usage lines
 	 *	@return		void
 	 */
+	#[\Override]
 	protected function showUsage( ?string $message = NULL ): void
 	{
 		CLI::out();

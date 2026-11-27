@@ -168,6 +168,17 @@ class Section
 
 	protected array $fields			= [];
 
+	/**
+	 *	Clones header fields, so changes on a cloned section do not affect the original.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function __clone()
+	{
+		foreach( $this->fields as $name => $fields )
+			$this->fields[$name]	= array_map( static fn( HeaderField $field ): HeaderField => clone $field, $fields );
+	}
+
 	public function addField( HeaderField $field ): static
 	{
 		return $this->setField( $field, FALSE );
@@ -206,8 +217,7 @@ class Section
 
 	public function getField( string $name ): ?HeaderField
 	{
-		$fields		= $this->fields[strtolower( $name )] ?? [];
-		return 0 !== count( $fields ) ? end( $fields ) : NULL;
+		return array_last( $this->fields[strtolower( $name )] ?? [] );
 	}
 
 	/**
@@ -227,6 +237,7 @@ class Section
 	 *	@param		string		$name
 	 *	@param		bool		$latestOnly
 	 *	@return		array<HeaderField>|HeaderField|NULL
+	 *	@phpstan-return	($latestOnly is true ? HeaderField|NULL : array<HeaderField>)
 	 */
 	public function getFieldsByName( string $name, bool $latestOnly = FALSE ): array|Field|NULL
 	{
@@ -273,6 +284,9 @@ class Section
 		foreach( $this->fields[$name] ?? [] as $nr => $item )
 			if( $item === $field || $item->getValue() === $field->getValue() )
 				unset( $this->fields[$name][$nr] );
+		//  keep field list continuously indexed
+		if( isset( $this->fields[$name] ) )
+			$this->fields[$name]	= array_values( $this->fields[$name] );
 		return $this;
 	}
 

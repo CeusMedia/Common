@@ -120,6 +120,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@access		public
 	 *	@return		integer
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->pairs );
@@ -131,6 +132,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		mixed
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function current(): mixed
 	{
 		if( $this->position >= $this->count() )
@@ -214,6 +216,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@param		boolean			$asDictionary	Flag: return list as dictionary object instead of an array
 	 *	@param		boolean			$caseSensitive	Flag: return list with lowercase pair keys or dictionary with no case sensitivity
 	 *	@return		self|array		Map or dictionary object containing all or filtered pairs
+	 *	@phpstan-return	($asDictionary is true ? Dictionary : array)
 	 */
 	public function getAll( ?string $prefix = NULL, bool $asDictionary = FALSE, bool $caseSensitive = TRUE ): self|array
 	{
@@ -283,6 +286,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		int|string|NULL
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function key(): int|string|null
 	{
 		$keys	= array_keys( $this->pairs );
@@ -295,6 +299,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		void
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function next(): void
 	{
 		$this->position++;
@@ -306,6 +311,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@param		string		$offset		Key in Dictionary
 	 *	@return		boolean
 	 */
+	#[\Override]
 	public function offsetExists( mixed $offset ): bool
     {
 		return $this->has( (string) $offset );
@@ -318,6 +324,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		mixed
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function offsetGet( mixed $offset ): mixed
 	{
 		return $this->get( (string) $offset );
@@ -331,6 +338,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		boolean
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function offsetSet( mixed $offset, mixed $value ): bool
     {
 		return $this->set( (string) $offset, $value );
@@ -343,6 +351,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		boolean
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function offsetUnset( mixed $offset ): bool
 	{
 		return $this->remove( (string) $offset );
@@ -380,6 +389,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@return		void
 	 */
 	#[ReturnTypeWillChange]
+	#[\Override]
 	public function rewind(): void
 	{
 		$this->position	= 0;
@@ -416,6 +426,7 @@ class Dictionary implements ArrayAccess, Countable, Iterator
 	 *	@access		public
 	 *	@return		boolean
 	 */
+	#[\Override]
 	public function valid(): bool
 	{
 		return $this->position < $this->count();

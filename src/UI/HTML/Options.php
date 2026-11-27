@@ -45,7 +45,7 @@ class Options
 	protected bool $cache		= TRUE;
 	protected string $class		= 'cmOptions';
 	protected array $data		= [];
-	protected ?string $name		= NULL;
+	protected string $name;
 	protected array $options	= [];
 	protected string $selected	= '';
 	protected ?string $url		= NULL;

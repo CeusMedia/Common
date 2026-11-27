@@ -125,11 +125,16 @@ class Reader
 	 *	@param		string		$filePath		Path to JSON file
 	 *	@param		bool		$asArray		Flag: read into an array, default: no
 	 *	@return		object|array
+	 *	@throws		RuntimeException			if parsing failed or JSON does not contain an object or array
+	 *	@throws		FileNotExistingException	if strict and file is not existing or given path is not a file
 	 */
 	public static function load( string $filePath, bool $asArray = FALSE ): object|array
 	{
 		$reader	= new Reader( $filePath );
-		return $reader->read( $asArray );
+		$data	= $reader->read( $asArray );
+		if( !is_object( $data ) && !is_array( $data ) )
+			throw new RuntimeException( 'JSON file "'.$filePath.'" does not contain an object or array' );
+		return $data;
 	}
 
 	/**
@@ -169,12 +174,15 @@ class Reader
 	 *	@access		protected
 	 *	@param		string		$json				JSON file content to be filtered
 	 *	@return		string
+	 *	@throws		RuntimeException	if filtering failed
 	 */
 	protected function applyFilters( string $json ): string
 	{
 		foreach( $this->filters as $filter ){
 			if( $filter === 'comments' ){
 				$json	= preg_replace( '@(/\*)(.*)(\*/)@su', '', $json );
+				if( NULL === $json )
+					throw new RuntimeException( 'Stripping comments from JSON failed: '.preg_last_error_msg() );
 //				$json	= preg_replace( '@^(//)(.*)$@u', '', $json );
 			}
 		}

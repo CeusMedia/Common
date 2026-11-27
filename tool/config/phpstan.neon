@@ -3,8 +3,9 @@ includes:
 	- phpstan-baseline.neon
 
 parameters:
-	phpVersion: 80300
-	level: 6
+	phpVersion: 80500
+	level: 8
+	checkMissingOverrideMethodAttribute: true
 	paths:
 		- ../../src
 	excludePaths:

@@ -122,11 +122,14 @@ class ThumbnailCreator
 	 *	@param		int			$width 		Width of Target Image
 	 *	@param		int			$height 	Height of Target Image
 	 *	@return		bool
+	 *	@throws		InvalidArgumentException if width or height is lower than 1
 	 */
 	public function thumbize( int $width, int $height ): bool
 	{
 		if( !count( $this->size ) )
 			throw new RuntimeException( 'No Source Image set.' );
+		if( $width < 1 || $height < 1 )
+			throw new InvalidArgumentException( 'Width and Height must be at least 1.' );
 
 		$thumb	= imagecreatetruecolor( $width, $height );
 		if( function_exists( 'imageantialias' ) )
@@ -135,16 +138,22 @@ class ThumbnailCreator
 		switch( $this->size[2] ){
 			case IMAGETYPE_GIF:
 				$source	= imagecreatefromgif( $this->source );
+				if( FALSE === $source )
+					throw new RuntimeException( 'Source Image "'.$this->source.'" could not be loaded.' );
 				imagecopyresampled( $thumb, $source, 0, 0, 0, 0, $width, $height, $this->size[0], $this->size[1] );
 				imagegif( $thumb, $this->target );
 				break;
 			case IMAGETYPE_JPEG:
 				$source	= imagecreatefromjpeg( $this->source );
+				if( FALSE === $source )
+					throw new RuntimeException( 'Source Image "'.$this->source.'" could not be loaded.' );
 				imagecopyresampled( $thumb, $source, 0, 0, 0, 0, $width, $height, $this->size[0], $this->size[1] );
 				imagejpeg( $thumb, $this->target, $this->quality );
 				break;
 			case IMAGETYPE_PNG:
 				$source	= imagecreatefrompng( $this->source );
+				if( FALSE === $source )
+					throw new RuntimeException( 'Source Image "'.$this->source.'" could not be loaded.' );
 				imagecopyresampled( $thumb, $source, 0, 0, 0, 0, $width, $height, $this->size[0], $this->size[1] );
 				imagepng( $thumb, $this->target );
 				break;

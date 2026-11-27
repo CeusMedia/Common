@@ -38,12 +38,13 @@ class File extends AbstractNode
 	 *	Static constructor.
 	 *	@param		string		$pathName
 	 *	@param		boolean		$create
-	 *	@param		integer		$mode			File permissions as octal, default: 0777
+	 *	@param		integer|NULL	$mode		File permissions as octal (e.g. 0640), default: NULL (system default by umask)
 	 *	@param		bool		$strict			Flag: throw exception if anything goes wrong, default: yes
 	 *	@return		static
 	 *	@throws		IoException
 	 */
-	public static function new( string $pathName, bool $create = FALSE, int $mode = 0777, bool $strict = TRUE ): static
+	#[\Override]
+	public static function new( string $pathName, bool $create = FALSE, ?int $mode = NULL, bool $strict = TRUE ): static
 	{
 		$className	= static::class;
 		return new $className( $pathName, $create, $mode, $strict );
@@ -53,11 +54,11 @@ class File extends AbstractNode
 	 *	Constructor.
 	 *	@param		string		$pathName
 	 *	@param		boolean		$create
-	 *	@param		integer		$mode			File permissions as octal, default: 0777
+	 *	@param		integer|NULL	$mode		File permissions as octal (e.g. 0640), default: NULL (system default by umask)
 	 *	@param		bool		$strict			Flag: throw exception if anything goes wrong, default: yes
 	 *	@throws		IoException
 	 */
-	public function __construct( string $pathName, bool $create = FALSE, int $mode = 0777, bool $strict = TRUE )
+	public function __construct( string $pathName, bool $create = FALSE, ?int $mode = NULL, bool $strict = TRUE )
 	{
 		parent::__construct( $pathName );
 		if( $create && !$this->exists() )
@@ -66,13 +67,14 @@ class File extends AbstractNode
 
 	/**
 	 *	Tries to create a file with given path name.
-	 *	@param		integer		$mode			File permissions as octal, default: 0777
+	 *	@param		integer|NULL	$mode		File permissions as octal (e.g. 0640), default: NULL (system default by umask)
 	 *	@param		boolean		$strict			Flag: throw exception if anything goes wrong, default: yes
 	 *	@return		boolean
 	 *	@throws		IoException					if file is a directory, a link or already existing
 	 *	@throws		IoException					if file creation failed
+	 *	@throws		IoException					if setting file permissions failed
 	 */
-	public function create(int $mode = 0777, bool $strict = TRUE ): bool
+	public function create( ?int $mode = NULL, bool $strict = TRUE ): bool
 	{
 		if( $this->exists() ){
 			if( $strict ){
@@ -91,6 +93,11 @@ class File extends AbstractNode
 		if( !@touch( $this->pathName ) ){
 			if( $strict )
 				throw IoException::create( 'File creation failed' )->setResource( $this->pathName );
+			return FALSE;
+		}
+		if( NULL !== $mode && !@chmod( $this->pathName, $mode ) ){
+			if( $strict )
+				throw IoException::create( 'Setting file permissions failed' )->setResource( $this->pathName );
 			return FALSE;
 		}
 		return TRUE;
@@ -121,6 +128,7 @@ class File extends AbstractNode
 	 *	...
 	 *	@param		bool		$strict			Flag: throw exception if anything goes wrong, default: yes
 	 *	@return		string|NULL
+	 *	@phpstan-return	($strict is true ? string : string|NULL)
 	 *	@throws		FileNotExistingException	if file is not existing, not readable or given path is not a file
 	 *	@throws		IoException					if strict and file is not readable
 	 */
@@ -155,7 +163,6 @@ class File extends AbstractNode
 			if( FALSE === $fileInfo )
 				throw new RuntimeException( 'Opening fileinfo database failed' );
 			$mimeType	= finfo_file( $fileInfo, realpath( $this->pathName ) ?: $this->pathName );
-			finfo_close( $fileInfo );
 			return (string) $mimeType;
 		}
 		else if( !str_starts_with( PHP_OS, "WIN" ) ){
@@ -221,7 +228,6 @@ class File extends AbstractNode
 			if( FALSE === $fileInfo )
 				throw new RuntimeException( 'Opening fileinfo database failed' );
 			$mimeType	= finfo_file( $fileInfo, realpath( $this->pathName ) ?: $this->pathName );
-			finfo_close( $fileInfo );
 			return (string) $mimeType;
 		}
 		else if( !str_starts_with( PHP_OS, "WIN" ) ){
@@ -240,6 +246,7 @@ class File extends AbstractNode
 	 *	@param		bool		$withExtension		Flag: return file name with extension, default: yes
 	 *	@return		string
 	 */
+	#[\Override]
 	public function getName( bool $withExtension = TRUE ): string
 	{
 		if( $withExtension )
@@ -306,6 +313,7 @@ class File extends AbstractNode
 	 *	...
 	 *	@param		boolean		$strict			Flag: throw exception if anything goes wrong, default: yes
 	 *	@return		integer|NULL
+	 *	@phpstan-return	($strict is true ? int : int|NULL)
 	 *	@throws		FileNotExistingException	if strict and file is not existing or given path is not a file
 	 *	@throws		RuntimeException			if strict and modification time could not be read
 	 */
@@ -369,7 +377,7 @@ class File extends AbstractNode
 	 */
 	public function setContent( string $content, bool $strict = TRUE ): int|FALSE
 	{
-		if( !$this->exists() && !$this->create( 0777, $strict ) )
+		if( !$this->exists() && !$this->create( NULL, $strict ) )
 			return FALSE;
 		if( !$this->check( FALSE, TRUE, FALSE, $strict ) )
 			return FALSE;

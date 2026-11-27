@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\CLI;
 
 use CeusMedia\Common\Env;
+use InvalidArgumentException;
 
 /**
  *	Class for PHP Execution via Console (for Windows).
@@ -142,10 +143,7 @@ class Shell
 		if( strcspn( $code, ";{=" ) != strlen( $code ) )
 			return FALSE;
 		$kw = preg_split( "/[^a-z\d_]/i", $code ) ?: [];
-		foreach( $kw as $i )
-			if( in_array( $i, $this->skip, TRUE ) )
-				return FALSE;
-		return TRUE;
+		return array_all( $kw, fn( $i ) => !in_array( $i, $this->skip, TRUE ) );
 	}
 
 	/**
@@ -153,9 +151,12 @@ class Shell
 	 *	@access		public
 	 *	@param		integer		$length			...
 	 *	@return 	string
+	 *	@throws		InvalidArgumentException	if length is lower than 1
 	 */
 	public function readLine( int $length = 255): string
 	{
+		if( $length < 1 )
+			throw new InvalidArgumentException( 'Length must be at least 1' );
 		$line = fgets( STDIN, $length );
 		return trim( (string) $line );
 	}
@@ -187,7 +188,7 @@ class Shell
 				unset($ret);
 				$out = (string) ob_get_contents();
 				ob_end_clean();
-				if( ( strlen( $out ) > 0) && ( substr( $out, -1 ) != "\n" ) )
+				if( ( strlen( $out ) > 0) && ( !str_ends_with($out, "\n") ) )
 					$out .= "\n";
 				fputs( STDOUT, "=> ".$out );
 				unset( $out );

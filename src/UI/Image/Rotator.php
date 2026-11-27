@@ -54,15 +54,16 @@ class Rotator extends Modifier
 	 */
 	public function rotate( int $angle, ?int $type = NULL ): bool
 	{
-		if( !$this->sourceUri )
+		$source	= $this->source;
+		if( !$this->sourceUri || NULL === $source )
 			throw new RuntimeException( 'No source image set' );
 
 #		if( function_exists( 'imageantialias' ) )
 #			imageantialias( $this->target, TRUE );
 
 		//  keep transparency: transparent background and alpha channel
-		$background		= (int) imagecolorallocatealpha( $this->source, 0, 0, 0, 127 );
-		$rotated		= imagerotate( $this->source, $angle, $background );
+		$background		= (int) imagecolorallocatealpha( $source, 0, 0, 0, 127 );
+		$rotated		= imagerotate( $source, $angle, $background );
 		if( FALSE === $rotated )
 			throw new RuntimeException( 'Rotating image failed' );
 		imagealphablending( $rotated, FALSE );

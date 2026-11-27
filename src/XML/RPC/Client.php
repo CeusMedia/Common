@@ -50,18 +50,14 @@ use InvalidArgumentException;
  */
 class Client
 {
-	/**	@var		string		$url			Base URL of XML-RPC */
-	protected string $url;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$url			Base URL of XML-RPC
 	 *	@return		void
 	 */
-	public function __construct( string $url )
+	public function __construct( protected string $url )
 	{
-		$this->url	= $url;
 	}
 
 	/**
@@ -78,7 +74,7 @@ class Client
 		foreach( $parameters as $parameter )
 			$params[]	= '<param>'.self::encodeXmlParameter( $parameter ).'</param>';
 		$method	= '<methodName>'.self::escape( $method ).'</methodName>';
-		$params	= '<params>'.join( $params ).'</params>';
+		$params	= '<params>'.join( '', $params ).'</params>';
 		$call	= '<methodCall>'.$method.$params.'</methodCall>';
 		return self::parseResponse( HttpPost::sendData( $this->url, $call ) );
 	}
@@ -157,11 +153,11 @@ class Client
 					$value	= self::encodeXmlParameter( $value );
 					$data[]	= '<member><name>'.self::escape( (string) $key ).'</name>'.$value.'</member>';
 				}
-				return '<value><struct>'.join( $data ).'</struct></value>';
+				return '<value><struct>'.join( '', $data ).'</struct></value>';
 			case 'array':
 				foreach( $parameter as $value )
 					$data[]	= self::encodeXmlParameter( $value );
-				return '<value><array><data>'.join( $data ).'</data></array></value>';
+				return '<value><array><data>'.join( '', $data ).'</data></array></value>';
 			case 'integer':
 				return '<value><int>'.$parameter.'</int></value>';
 			case 'boolean':

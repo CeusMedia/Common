@@ -4,7 +4,7 @@
 
 | Requirement | Purpose |
 |-------------|---------|
-| PHP **8.3** or newer | |
+| PHP **8.5** or newer | |
 | `psr/simple-cache` | installed by Composer automatically |
 | PHP extensions | only for the classes needing them, see below |
 
@@ -61,7 +61,8 @@ composer suggests ceus-media/common     # list suggested extensions
 
 | Branch | PHP | |
 |--------|-----|---|
-| **1.1.x** | 8.3+ | current branch, strict types |
+| **1.2.x** | 8.5+ | current stable branch, PHP 8.5 language features |
+| **1.1.x** | 8.3+ | previous stable branch, bug and security fixes |
 | 1.0.x | 8.1+ | |
 
 The library adheres to [Semantic Versioning](https://semver.org/) since 1.0.0.

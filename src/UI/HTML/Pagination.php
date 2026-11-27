@@ -118,6 +118,10 @@ class Pagination extends OptionObject
 
 		$pages	= [];
 		$cover			= $this->getOption( 'coverage' );
+		if( !is_numeric( $cover ) )
+			throw new InvalidArgumentException( 'Option "coverage" must be numeric' );
+		//  numeric option (may be given as string) is used as number of pages
+		$cover	= (int) $cover;
 		$showMore		= $this->getOption( 'showMore' );
 		$showFirstLast	= $this->getOption( 'showFirstLast' );
 		$showPrevNext	= $this->getOption( 'showPrevNext' );

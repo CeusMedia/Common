@@ -155,10 +155,7 @@ class Sheet
 	 */
 	public function hasRuleBySelector( string $selector ): bool
 	{
-		foreach( $this->rules as $rule )
-			if( $selector == $rule->getSelector() )
-				return TRUE;
-		return FALSE;
+		return array_any( $this->rules, fn( $rule ) => $selector == $rule->getSelector() );
 	}
 
 	/**

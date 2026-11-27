@@ -57,4 +57,12 @@ class CaesarTest extends BaseCase
 		$creation	= Caesar::decrypt( '!"§$%&/()=', 13 );
 		self::assertEquals( $assertion, $creation );
 	}
+
+	public function testKeyOutsideAlphabetLength()
+	{
+		self::assertEquals( 'Ifmmp, Xpsme yza', Caesar::encrypt( 'Hello, World xyz', 27 ) );
+		self::assertEquals( 'Ebiil, Tloia uvw', Caesar::encrypt( 'Hello, World xyz', -29 ) );
+		self::assertEquals( 'Hello, World xyz', Caesar::encrypt( 'Hello, World xyz', 52 ) );
+		self::assertEquals( 'Hello, World xyz', Caesar::decrypt( Caesar::encrypt( 'Hello, World xyz', 100 ), 100 ) );
+	}
 }

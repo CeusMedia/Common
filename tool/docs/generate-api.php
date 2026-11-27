@@ -18,7 +18,7 @@ $targetPath		= $rootPath.'doc/Manual/api/';
 $examplesPath	= __DIR__.'/examples/';
 $configFile		= $rootPath.'tool/config/mkdocs.yml';
 $rootNamespace	= 'CeusMedia\\Common';
-$sourceUrl		= 'https://github.com/CeusMedia/Common/blob/1.1.x/';
+$sourceUrl		= 'https://github.com/CeusMedia/Common/blob/1.2.x/';
 
 require_once $rootPath.'vendor/autoload.php';
 

@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace CeusMedia\CommonTest\FS\File;
 
+use CeusMedia\Common\Exception\FileNotExisting;
 use CeusMedia\Common\Exception\IO as IoException;
 use CeusMedia\Common\FS\File\Writer;
 use CeusMedia\CommonTest\BaseCase;
@@ -97,8 +98,14 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetGroup()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		self::assertTrue( $this->writer->setGroup() );
+		$this->writer->create();
+		$group	= posix_getgrgid( (int) filegroup( $this->fileName ) );
+		self::assertIsArray( $group );
+
+		$creation	= $this->writer->setGroup( $group['name'] );
+		self::assertSame( $this->writer, $creation );
+		clearstatcache();
+		self::assertEquals( $group['gid'], filegroup( $this->fileName ) );
 	}
 
 	/**
@@ -108,9 +115,33 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetGroupException()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		$this->expectException( InvalidArgumentException::class );
-//		$this->writer->setGroup();
+		$this->writer->create();
+		$this->expectException( InvalidArgumentException::class );
+		$this->writer->setGroup( '' );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setGroup'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetGroupException2()
+	{
+		$this->expectException( RuntimeException::class );
+		$writer	= new Writer( $this->path."newFile", 0 );
+		$writer->setGroup( 'root' );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setGroup'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetGroupException3()
+	{
+		$this->writer->create();
+		$this->expectException( RuntimeException::class );
+		$this->writer->setGroup( 'not_existing_group_'.uniqid() );
 	}
 
 	/**
@@ -120,8 +151,14 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetOwner()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		self::assertTrue( $this->writer->setOwner() );
+		$this->writer->create();
+		$user	= posix_getpwuid( (int) fileowner( $this->fileName ) );
+		self::assertIsArray( $user );
+
+		$creation	= $this->writer->setOwner( $user['name'] );
+		self::assertSame( $this->writer, $creation );
+		clearstatcache();
+		self::assertEquals( $user['uid'], fileowner( $this->fileName ) );
 	}
 
 	/**
@@ -131,9 +168,33 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetOwnerException()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		$this->expectException( InvalidArgumentException::class );
-//		$this->writer->setOwner();
+		$this->writer->create();
+		$this->expectException( InvalidArgumentException::class );
+		$this->writer->setOwner( '' );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setOwner'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetOwnerException2()
+	{
+		$this->expectException( RuntimeException::class );
+		$writer	= new Writer( $this->path."newFile", 0 );
+		$writer->setOwner( 'root' );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setOwner'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetOwnerException3()
+	{
+		$this->writer->create();
+		$this->expectException( RuntimeException::class );
+		$this->writer->setOwner( 'not_existing_user_'.uniqid() );
 	}
 
 	/**
@@ -143,8 +204,15 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetPermissions()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		self::assertTrue( $this->writer->setPermissions() );
+		$this->writer->create();
+
+		self::assertTrue( $this->writer->setPermissions( 0600 ) );
+		clearstatcache();
+		self::assertEquals( '0600', substr( sprintf( '%o', fileperms( $this->fileName ) ), -4 ) );
+
+		self::assertTrue( $this->writer->setPermissions( 0644 ) );
+		clearstatcache();
+		self::assertEquals( '0644', substr( sprintf( '%o', fileperms( $this->fileName ) ), -4 ) );
 	}
 
 	/**
@@ -154,9 +222,9 @@ class WriterTest extends BaseCase
 	 */
 	public function testSetPermissionsException()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-//		$this->expectException( InvalidArgumentException::class );
-//		$this->writer->setPermissions();
+		$this->expectException( FileNotExisting::class );
+		$writer	= new Writer( $this->path."newFile", 0 );
+		$writer->setPermissions( 0644 );
 	}
 
 	/**

@@ -414,7 +414,6 @@ nav:
       - "SVN\\Client": api/Net/SVN/Client.md
       - "XMPP\\JID": api/Net/XMPP/JID.md
       - "XMPP\\MessageSender": api/Net/XMPP/MessageSender.md
-      - "XMPP\\XMPPHP\\BOSH": api/Net/XMPP/XMPPHP/BOSH.md
       - "XMPP\\XMPPHP\\Exception": api/Net/XMPP/XMPPHP/Exception.md
       - "XMPP\\XMPPHP\\Log": api/Net/XMPP/XMPPHP/Log.md
       - "XMPP\\XMPPHP\\Roster": api/Net/XMPP/XMPPHP/Roster.md

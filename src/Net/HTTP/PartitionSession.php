@@ -90,12 +90,9 @@ class PartitionSession extends Dictionary
 			//  store IP in session
 			$this->session['ip'] = $ip;
 		}
-		//  clear local data pair map
-		unset( $this->pairs );
 		//  partition is not opened yet
-		if( !isset( $_SESSION['partitions'][$partitionName] ) )
-			//  create new partition in session
-			$_SESSION['partitions'][$partitionName]	= [];
+		//  create new partition in session
+		$_SESSION['partitions'][$partitionName] ??= [];
 		//  copy session partition reference
 		$this->pairs =& $_SESSION['partitions'][$partitionName];
 	}

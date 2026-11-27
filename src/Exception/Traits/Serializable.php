@@ -61,7 +61,7 @@ trait Serializable
 			'previous'		=> $this->getPrevious(),
 		], [
 			'class'		=> static::class,
-			'type'		=> end( $classParts ),
+			'type'		=> array_last( $classParts ),
 		] );
 	}
 

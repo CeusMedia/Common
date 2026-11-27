@@ -93,7 +93,7 @@ class PredicateValidator
 		{
 			return $this->callPredicate( $predicate, [$value, $argument] );
 		}
-		catch( InvalidArgumentException $e )
+		catch( InvalidArgumentException )
 		{
 			return false;
 		}
@@ -115,7 +115,7 @@ class PredicateValidator
 	 */
 	protected function callPredicate( string $method, array $arguments ): bool
 	{
-		$parameters	= ( new ReflectionMethod( $this->validator, $method ) )->getParameters();
+		$parameters	= new ReflectionMethod( $this->validator, $method )->getParameters();
 		$arguments	= array_slice( $arguments, 0, count( $parameters ) );
 		foreach( $arguments as $nr => $argument ){
 			$type	= $parameters[$nr]->getType();

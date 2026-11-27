@@ -54,7 +54,7 @@ class Combiner
 	public string $importPattern	= '#^@import (url\(\s*)?["\'](.*)["\'](\s*\))?;?$#i';
 
 	/**	@var		array		$statistics		Statistical Data */
-	public array $statistics		= [];
+	public protected(set) array $statistics		= [];
 
 	/**
 	 *	Combines all CSS Files imported in Style File, saves Combination File and returns File URI of Combination File.

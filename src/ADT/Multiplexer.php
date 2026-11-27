@@ -43,9 +43,6 @@ use RangeException;
  */
 class Multiplexer
 {
-	/**	@var		int			$type			Type (1,2,4) */
-	protected int $type;
-
 	/**	@var		array		$controls		Controls */
 	protected array $controls;
 
@@ -58,9 +55,8 @@ class Multiplexer
 	 *	@param		int			$type			Type (1,2,4)
 	 *	@return		void
 	 */
-	public function __construct( int $type = 1 )
+	public function __construct( protected int $type = 1 )
 	{
-		$this->type = $type;
 		$this->setControls();
 		$this->setInputs();
 	}

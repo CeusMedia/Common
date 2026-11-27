@@ -77,6 +77,7 @@ class PriorityQueue implements \Countable
 	 *	Returns number of queued items.
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->items, COUNT_RECURSIVE ) - count( array_keys( $this->items ) );
@@ -112,7 +113,7 @@ class PriorityQueue implements \Countable
 	 */
 	public function enqueue( mixed $item, int|NULL $priority = NULL ): static
 	{
-		$priority	= $priority ?? $this->defaultPriority;
+		$priority ??= $this->defaultPriority;
 		if( !array_key_exists( $priority, $this->items ) ){
 			$this->items[$priority]	= [];
 			ksort( $this->items );

@@ -152,14 +152,15 @@ set up and no bootstrapping besides Composer's autoloader. The only required dep
 [PSR-16 Simple Cache](https://www.php-fig.org/psr/psr-16/); PHP extensions needed by single classes
 are suggested by Composer (see [Installation](guide/installation.md)).
 
-!!! info "New in version 1.1.1"
-    A bugfix and security release: TLS certificates are verified by default, `Net\CURL` only allows
-    HTTP and HTTPS, and many HTML renderers escape their values now. See [Upgrading](guide/upgrading.md)
-    and the [changelog](changelog.md).
+!!! info "New in version 1.2.0"
+    Requires PHP 8.5 and uses its language features (property hooks, asymmetric visibility, typed
+    constants, the new URI and DOM APIs). `Alg\HtmlParser` parses HTML5, credentials are hidden in stack
+    traces, and PHPStan level 8 brought clear exceptions instead of `TypeError`s and many bug fixes.
+    See [Upgrading](guide/upgrading.md) and the [changelog](changelog.md).
 
 ## Requirements
 
-- PHP 8.3 or newer
+- PHP 8.5 or newer
 - Composer
 
 ```sh

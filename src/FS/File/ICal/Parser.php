@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace CeusMedia\Common\FS\File\ICal;
 
 use CeusMedia\Common\XML\DOM\Node;
+use InvalidArgumentException;
 
 /**
  *	Parser for iCalendar Files.
@@ -47,7 +48,7 @@ use CeusMedia\Common\XML\DOM\Node;
  */
 class Parser
 {
-	/**	@var	string		$lineBreak		Line Break String */
+	/**	@var	non-empty-string	$lineBreak		Line Break String */
 	protected static string $lineBreak	= "\r\n";
 
 	/**
@@ -55,9 +56,12 @@ class Parser
 	 *	@access		public
 	 *	@param		string		$lineBreak		Line Break String
 	 *	@return 	void
+	 *	@throws		InvalidArgumentException	if line break string is empty
 	 */
 	public function __construct( string $lineBreak = "\r\n" )
 	{
+		if( '' === $lineBreak )
+			throw new InvalidArgumentException( 'Line break string must not be empty' );
 		self::$lineBreak	= $lineBreak;
 	}
 

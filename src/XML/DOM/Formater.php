@@ -72,9 +72,14 @@ class Formater
 
 		if( $leadingTabs ){
 			$lines	= explode( "\n", $xml );
-			foreach( $lines as $nr => $line )
-				while( preg_match( "/^\t* {2}/", $lines[$nr] ) )
-					$lines[$nr]	= preg_replace( "/^(\t*) {2}/", "\\1\t", $lines[$nr] );
+			foreach( $lines as $nr => $line ){
+				while( preg_match( "/^\t* {2}/", $line ) ){
+					$line	= preg_replace( "/^(\t*) {2}/", "\\1\t", $line );
+					if( NULL === $line )
+						throw new RuntimeException( 'Converting indentation failed' );
+				}
+				$lines[$nr]	= $line;
+			}
 			$xml	= implode( "\n", $lines );
 		}
 		return $xml;
@@ -112,6 +117,9 @@ class Formater
 		$xml	= iconv( $encoding, $encodeTo, $xml );
 		if( FALSE === $xml )
 			throw new RuntimeException( 'Recoding XML from "'.$encoding.'" to "'.$encodeTo.'" failed' );
-		return preg_replace( $pattern, $replacement, $xml );
+		$xml	= preg_replace( $pattern, $replacement, $xml );
+		if( NULL === $xml )
+			throw new RuntimeException( 'Replacing encoding declaration failed' );
+		return $xml;
 	}
 }

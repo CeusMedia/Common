@@ -348,6 +348,7 @@ class Reader extends FileReader
 	 *	@param		bool		$activeOnly		Flag: return only active Properties
 	 *	@return		array
 	 */
+	#[\Override]
 	public static function loadArray( File|string $file, bool $usesSections = FALSE, bool $activeOnly = TRUE ): array
 	{
 		$reader	= new self( $file, $usesSections );
@@ -358,14 +359,21 @@ class Reader extends FileReader
 	 *	Reads the entire Property File and divides Properties and Comments.
 	 *	@access		protected
 	 *	@return		void
+	 *	@throws		RuntimeException	if parsing a line fails
 	 */
 	protected function read(): void
 	{
-		$this->comments		= [];
-		$this->disabled		= [];
 		$this->lines		= [];
-		$this->properties	= [];
 		$this->sections		= [];
+		//  data of properties outside of sections (if sections are not used)
+		$comments			= [];
+		$disabled			= [];
+		$properties			= [];
+		//  data of properties within sections (if sections are used)
+		$sectionComments	= [];
+		$sectionDisabled	= [];
+		$sectionProperties	= [];
+		$currentSection		= NULL;
 		$commentOpen		= 0;
 		$lines				= $this->readArray();
 		foreach( $lines as $line ){
@@ -383,34 +391,44 @@ class Reader extends FileReader
 //  @todo remove this line in 0.8.0
 #				$currentSection		= substr( trim( $line ), 1, -1 );
 				$currentSection		= preg_replace( $this->patternSection, '\\1', $line );
+				if( NULL === $currentSection )
+					throw new RuntimeException( 'Extracting section name failed' );
 				$this->sections[]	= $currentSection;
-				$this->disabled[$currentSection]	= [];
-				$this->properties[$currentSection]	= [];
-				$this->comments[$currentSection]	= [];
+				$sectionDisabled[$currentSection]	= [];
+				$sectionProperties[$currentSection]	= [];
+				$sectionComments[$currentSection]	= [];
 			}
 			else if( preg_match( $this->patternProperty, $line ) ){
 				if( !count( $this->sections ) )
 					$this->usesSections	= false;
 				$pos	= strpos( $line, "=" );
+				if( FALSE === $pos )
+					continue;
 				$key	= trim( substr( $line, 0, $pos ) );
-				$value	= trim( substr( $line, ++$pos ) );
+				$value	= trim( substr( $line, $pos + 1 ) );
+				$inSection	= $this->usesSections() && NULL !== $currentSection;
 
 				if( preg_match( $this->patternDisabled, $key ) ){
 					$key = preg_replace( $this->patternDisabled, "", $key );
-					if( $this->usesSections() && isset( $currentSection ) )
-						$this->disabled[$currentSection][] = $key;
-					$this->disabled[] = $key;
+					if( NULL === $key )
+						throw new RuntimeException( 'Removing disabled sign from property key failed' );
+					if( $inSection )
+						$sectionDisabled[$currentSection][] = $key;
+					else
+						$disabled[] = $key;
 				}
 
 				//  --  EXTRACT COMMENT  --  //
 				if( preg_match( $this->patternLineComment, $value ) ){
 					$newValue		= preg_split( $this->patternLineComment, $value, 2 );
+					if( FALSE === $newValue )
+						throw new RuntimeException( 'Splitting property value and inline comment failed' );
 					$value			= trim( $newValue[0] );
 					$inlineComment	= trim( $newValue[1] );
-					if( $this->usesSections() && isset( $currentSection ) )
-						$this->comments[$currentSection][$key] = $inlineComment;
+					if( $inSection )
+						$sectionComments[$currentSection][$key] = $inlineComment;
 					else
-						$this->comments[$key] = $inlineComment;
+						$comments[$key] = $inlineComment;
 				}
 
 				//  --  CONVERT PROTECTED VALUES  --  //
@@ -424,12 +442,16 @@ class Reader extends FileReader
 				}
 				if( is_string( $value ) && preg_match( '@^".*"$@', $value ) )
 					$value	= substr( stripslashes( $value ), 1, -1 );
-				if( $this->usesSections() && isset( $currentSection ) )
-					$this->properties[$currentSection][$key] = $value;
+				if( $inSection )
+					$sectionProperties[$currentSection][$key] = $value;
 				else
-					$this->properties[$key] = $value;
+					$properties[$key] = $value;
 			}
 		}
+		//  a property found before any section disables sections, so only one of both structures is filled
+		$this->comments		= $this->usesSections() ? $sectionComments : $comments;
+		$this->disabled		= $this->usesSections() ? $sectionDisabled : $disabled;
+		$this->properties	= $this->usesSections() ? $sectionProperties : $properties;
 	}
 
 	/**

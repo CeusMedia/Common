@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Alg\Text;
 
+use RuntimeException;
+
 /**
  *	Filters HTML Content by stripping out unwanted Content Types like Scripts or Styles.
  *	@category		Library
@@ -47,11 +49,14 @@ class Filter
 	 *	@static
 	 *	@param		string		$string			String to cleanse
 	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
 	 */
 	public static function stripComments( string $string ): string
 	{
-		$string	= preg_replace( "@<![\s\S]*?--[ \t\n\r]*>@", "", $string );
-		return preg_replace( "@/\*.+\*/@siU", "", $string );
+		$string	= preg_replace( "@<![\s\S]*?--[ \t\n\r]*>@", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
+		return preg_replace( "@/\*.+\*/@siU", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
 	}
 
 	/**
@@ -60,11 +65,14 @@ class Filter
 	 *	@static
 	 *	@param		string		$string			String to cleanse
 	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
 	 */
 	public static function stripEventAttributes( string $string ): string
 	{
-		$string	= preg_replace( '@(<[^>]+)\s+on[a-z]{4,}\s*=".+"@iU', "\\1", $string );
-		return preg_replace( "@(<[^>]+)\s+on[a-z]{4,}\s*='.+'@iU", "\\1", $string );
+		$string	= preg_replace( '@(<[^>]+)\s+on[a-z]{4,}\s*=".+"@iU', "\\1", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
+		return preg_replace( "@(<[^>]+)\s+on[a-z]{4,}\s*='.+'@iU", "\\1", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
 	}
 
 	/**
@@ -73,10 +81,12 @@ class Filter
 	 *	@static
 	 *	@param		string		$string			String to cleanse
 	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
 	 */
 	public static function stripScripts( string $string ): string
 	{
-		return preg_replace( "@<\s*s\s*c\s*r\s*i\s*p\s*t[^>]*>.*<\s*/\s*s\s*c\s*r\s*i\s*p\s*t\s*>@siU", "", $string );
+		return preg_replace( "@<\s*s\s*c\s*r\s*i\s*p\s*t[^>]*>.*<\s*/\s*s\s*c\s*r\s*i\s*p\s*t\s*>@siU", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
 	}
 
 	/**
@@ -85,11 +95,14 @@ class Filter
 	 *	@static
 	 *	@param		string		$string			String to cleanse
 	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
 	 */
 	public static function stripStyles( string $string ): string
 	{
-		$string	= preg_replace( "@<style[^>]*?>.*?</style>@siU", "", $string );
-		return preg_replace( "@<link .*(('|\")\s*stylesheet\s*('|\")|\.css).+(/>|</link>)@siU", "", $string );
+		$string	= preg_replace( "@<style[^>]*?>.*?</style>@siU", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
+		return preg_replace( "@<link .*(('|\")\s*stylesheet\s*('|\")|\.css).+(/>|</link>)@siU", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
 	}
 
 	/**
@@ -98,9 +111,11 @@ class Filter
 	 *	@static
 	 *	@param		string		$string			String to cleanse
 	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
 	 */
 	public static function stripTags( string $string ): string
 	{
-		return preg_replace( "@<[\/\!]*?[^<>]*?>@si", "", $string );
+		return preg_replace( "@<[\/\!]*?[^<>]*?>@si", "", $string )
+			?? throw new RuntimeException( 'Filtering failed: '.preg_last_error_msg() );
 	}
 }

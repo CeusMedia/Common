@@ -46,18 +46,14 @@ class ShortWriter
 	/**	@var		array		$patterns	Pattern Array filled with Logging Information */
 	protected array $patterns	= [];
 
-	/**	@var		string		$uri		URI of Log File */
-	protected string $uri;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$uri		URI of Log File
 	 *	@return		void
 	 */
-	public function __construct( string $uri )
+	public function __construct( protected string $uri )
 	{
-		$this->uri	= $uri;
 		$this->setPatterns( [
 			time(),
 			Env::getServerVariable( 'REMOTE_ADDR' ),

@@ -46,14 +46,8 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class Config
 {
-	/**	@var		string			$fileName		Name of JSON file */
-	protected string $fileName;
-
 	/**	@var		MagicNode		$data			Node structure */
 	protected MagicNode $data;
-
-	/**	@var		boolean			$format			Flag: format JSON on save */
-	protected bool $format;
 
 	/**
 	 *	Constructor.
@@ -62,13 +56,11 @@ class Config
 	 *	@param		boolean		$format			Flag: format JSON on save
 	 *	@return		void
 	 */
-	public function __construct( string $fileName, bool $format = TRUE )
+	public function __construct( protected string $fileName, protected bool $format = TRUE )
 	{
-		$this->fileName	= $fileName;
 		$this->data		= new MagicNode();
-		$this->format	= $format;
-		if( file_exists( $fileName ) )
-			$this->data->fromJson( FileReader::load( $fileName ) );
+		if( file_exists( $this->fileName ) )
+			$this->data->fromJson( FileReader::load( $this->fileName ) );
 	}
 
 	/**

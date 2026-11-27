@@ -64,8 +64,8 @@ class Example
 ```
 
 The message gets the file and line of the caller of `oldMethod()` appended. The library compares
-against its own version, read from `Common.ini` (1.1.1). Methods deprecated with an exception
-version up to 1.1 already throw, like `CLI::checkIsCli()` – see [Upgrading](upgrading.md).
+against its own version, read from `Common.ini` (1.2.0). Methods deprecated with an exception
+version up to 1.2 already throw, like `CLI::checkIsCli()` – see [Upgrading](upgrading.md).
 
 For your own library, extend the class and set your version in `onInit()`:
 

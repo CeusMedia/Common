@@ -52,23 +52,20 @@ class RegexFilter extends RegexIterator
 	/**	@var	int				$numberScanned			Number of scanned Files */
 	protected int $numberScanned	= 0;
 
-	/**	@var	string			$contentPattern	Regular Expression to match with File Content */
-	private ?string $contentPattern	= NULL;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$path		Path to search in
 	 *	@param		string		$filePattern	Regular Expression to match with File Name
+	 *	@param		string|NULL	$contentPattern	Regular Expression to match with File Content
 	 *	@return		void
 	 */
-	public function __construct( string $path, string $filePattern, ?string $contentPattern = NULL )
+	public function __construct( string $path, string $filePattern, private readonly ?string $contentPattern = NULL )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
 		$this->numberFound		= 0;
 		$this->numberScanned	= 0;
-		$this->contentPattern	= $contentPattern;
 		parent::__construct(
 			new DirectoryIterator( $path ),
 			$filePattern
@@ -80,6 +77,7 @@ class RegexFilter extends RegexIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		$this->numberScanned++;
@@ -124,6 +122,7 @@ class RegexFilter extends RegexIterator
 	 *	@return		void
 	 */
 	#[\ReturnTypeWillChange]
+	#[\Override]
 	public function rewind(): void
 	{
 		$this->numberFound		= 0;

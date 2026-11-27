@@ -43,10 +43,6 @@ use DirectoryIterator;
  */
 class Finder
 {
-	protected string $themePath;
-
-	protected string $cssPath;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -54,21 +50,20 @@ class Finder
 	 *	@param		string			$cssPath			Path to Stylesheets within Themes
 	 *	@return		void
 	 */
-	public function __construct( string $themePath, string $cssPath = "css/screen/" )
+	public function __construct( protected string $themePath, protected string $cssPath = "css/screen/" )
 	{
-		$this->themePath	= $themePath;
-		$this->cssPath		= $cssPath;
 	}
 
 	/**
 	 *	Returns found Themes as List.
 	 *	@access		public
 	 *	@param		bool			$withBrowsers		Flag: Stylesheets with Browser Folders
-	 *	@return		array
+	 *	@return		array		List of theme names or, with browsers, map of theme names to maps of "theme:browser" keys to browser names
 	 */
 	public function getThemes( bool $withBrowsers = FALSE ): array
 	{
-		$list	= [];
+		$list			= [];
+		$listBrowsers	= [];
 		$dir	= new DirectoryIterator( $this->themePath );
 		foreach( $dir as $entry ){
 			if( !$entry->isDir() )
@@ -87,12 +82,12 @@ class Finder
 					if( str_starts_with( $browser->getFilename(), '.' ) )
 						continue;
 					$browserName	= $browser->getFilename();
-					$list[$themeName][$themeName.":".$browserName]	= $browserName;
+					$listBrowsers[$themeName][$themeName.":".$browserName]	= $browserName;
 				}
 			}
 			else
 				$list[]	= $themeName;
 		}
-		return $list;
+		return $withBrowsers ? $listBrowsers : $list;
 	}
 }

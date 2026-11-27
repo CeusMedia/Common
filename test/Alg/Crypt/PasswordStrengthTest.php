@@ -128,4 +128,10 @@ class PasswordStrengthTest extends BaseCase
 		$creation	= PasswordStrength::normaliseScore( -100 );
 		self::assertEquals( $assertion, $creation );
 	}
+
+	public function testGetScoreCountsCharactersNotBytes()
+	{
+		self::assertSame( PasswordStrength::getScore( 'aB3.x' ), PasswordStrength::getScore( 'aB3.ä' ) );
+		self::assertNotSame( PasswordStrength::getScore( 'aB3.xy' ), PasswordStrength::getScore( 'aB3.ä' ) );
+	}
 }

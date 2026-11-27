@@ -85,9 +85,7 @@ class Cookie
 	public function get( string $key, ?string $default = NULL ): string|NULL
 	{
 		$key	= str_replace( ".", "_", $key );
-		if( isset( $this->data[$key] ) )
-			return $this->data[$key];
-		return $default;
+		return $this->data[$key] ?? $default;
 	}
 
 	/**
@@ -131,7 +129,7 @@ class Cookie
 		return setcookie( $key, '', [
 			'expires'		=> time() - 1,
 			'path'			=> $path ?? $this->path,
-			'domain'		=> $domain ?? $this->domain,
+			'domain'		=> $domain ?? $this->domain ?? '',
 			'secure'		=> $secure ?? $this->secure,
 			'httponly'		=> $httpOnly ?? $this->httpOnly
 		]);
@@ -156,7 +154,7 @@ class Cookie
 		$options	= [
 			'expires'		=> $expires ? time() + $expires : $expires,
 			'path'			=> $path ?? $this->path,
-			'domain'		=> $domain ?? $this->domain,
+			'domain'		=> $domain ?? $this->domain ?? '',
 			'secure'		=> $secure ?? $this->secure,
 			'httponly'		=> $httpOnly ?? $this->httpOnly
 		];

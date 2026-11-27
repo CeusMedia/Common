@@ -41,8 +41,8 @@ namespace CeusMedia\Common\Alg\Sort;
  */
 class MapList
 {
-	public const DIRECTION_ASC		= 0;
-	public const DIRECTION_DESC		= 1;
+	public const int DIRECTION_ASC		= 0;
+	public const int DIRECTION_DESC		= 1;
 
 	/**
 	 *	Sorts a List of associative Arrays by a Column and Direction.

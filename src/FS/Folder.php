@@ -39,6 +39,7 @@ class Folder extends AbstractNode
 	 *	@return		static
 	 *	@throws		IoException
 	 */
+	#[\Override]
 	public static function new( string $pathName, bool $create = FALSE, int $mode = 0777, bool $strict = TRUE ): static
 	{
 		$className	= static::class;

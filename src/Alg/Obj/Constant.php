@@ -50,6 +50,7 @@ class Constant
 	 *	@param		string|NULL		$prefix
 	 *	@param		bool			$asDictionary		Flag: return as ADT\Collection\Dictionary
 	 *	@return		array|Dictionary
+	 *	@phpstan-return	($asDictionary is true ? Dictionary : array)
 	 */
 	public function getAll( ?string $prefix = NULL, bool $asDictionary = FALSE ): Dictionary|array
 	{

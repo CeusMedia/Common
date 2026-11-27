@@ -56,9 +56,9 @@ class Template extends Runtime
 	use RenderableTrait;
 	use SerializableTrait;
 
-	public const FILE_NOT_FOUND			= 0;
-	public const FILE_LABELS_MISSING	= 1;
-	public const LABELS_MISSING			= 2;
+	public const int FILE_NOT_FOUND			= 0;
+	public const int FILE_LABELS_MISSING	= 1;
+	public const int LABELS_MISSING			= 2;
 
 	/**	@var		array			$messages		Map of Exception Messages, can be overwritten statically */
 	public static array $messages	= [

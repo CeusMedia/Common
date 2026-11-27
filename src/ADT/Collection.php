@@ -47,6 +47,7 @@ class Collection implements Countable, IteratorAggregate
 	 *	Returns number of items within collection.
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->items );
@@ -102,6 +103,7 @@ class Collection implements Countable, IteratorAggregate
 	 *	Returns collection items as traversable iterator.
 	 *	@return		Traversable
 	 */
+	#[\Override]
 	public function getIterator(): Traversable
 	{
 		return new ArrayIterator( $this->items );
@@ -156,6 +158,7 @@ class Collection implements Countable, IteratorAggregate
 	 *	@param		callable	$function	Mapping function to apply to collection items
 	 *	@return		self
 	 */
+	#[\NoDiscard( 'Collection is not modified, a new one is returned' )]
 	public function mapToCopy( callable $function ): self
 	{
 		return new Collection( array_map( $function, $this->items ) );

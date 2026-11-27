@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\FS\File\CSS;
 
+use RuntimeException;
+
 /**
  * Rewrite file-relative URIs as root-relative in CSS files
  *
@@ -27,9 +29,6 @@ class Relocator
 {
 	/**	@var		string					$debugText		rewrite() and rewriteRelative() append debugging information here */
 	public static string $debugText			= '';
-
-	/**	@var		string					$className		Defines which class to call as part of callbacks, change this if you extend FS_File_CSS_Relocator */
-	protected static string $className		= Relocator::class;
 
 	/**	@var		string					$_currentDir	Directory of this stylesheet */
 	private static string $_currentDir		= '';
@@ -56,9 +55,9 @@ class Relocator
 		$css = self::_trimUrls($css);
 
 		// append
-		$callback = [self::$className, '_processUriCB'];
-		$css = preg_replace_callback('/@import\\s+([\'"])(.*?)[\'"]/', $callback, $css);
-		$css = preg_replace_callback('/url\\(\\s*([^\\)\\s]+)\\s*\\)/', $callback, $css);
+		$callback = self::_processUriCB(...);
+		$css = self::_checkResult(preg_replace_callback('/@import\\s+([\'"])(.*?)[\'"]/', $callback, $css));
+		$css = self::_checkResult(preg_replace_callback('/url\\(\\s*([^\\)\\s]+)\\s*\\)/', $callback, $css));
 
 		self::$_prependPath = NULL;
 		return $css;
@@ -75,7 +74,7 @@ class Relocator
 		$uri = str_replace('/./', '/', $uri);
 		// inspired by patch from Oleg Cherniy
 		do {
-			$uri = preg_replace('@/[^/]+/\\.\\./@', '/', $uri, 1, $changed);
+			$uri = self::_checkResult(preg_replace('@/[^/]+/\\.\\./@', '/', $uri, 1, $changed));
 		} while ($changed);
 		return $uri;
 	}
@@ -98,8 +97,8 @@ class Relocator
 	 */
 	public static function rewrite(string $css, string $currentDir, ?string $docRoot = null, array $symlinks = []): string
 	{
-		self::$_docRoot = self::_realpath($docRoot ?: (string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
-		self::$_currentDir = self::_realpath($currentDir);
+		self::$_docRoot = static::_realpath($docRoot ?: (string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+		self::$_currentDir = static::_realpath($currentDir);
 		self::$_symlinks = [];
 
 		// normalize symlinks
@@ -108,7 +107,7 @@ class Relocator
 				? self::$_docRoot
 				: str_replace('//', self::$_docRoot . '/', $link);
 			$link = strtr($link, '/', DIRECTORY_SEPARATOR);
-			self::$_symlinks[$link] = self::_realpath($target);
+			self::$_symlinks[$link] = static::_realpath($target);
 		}
 
 		self::$debugText .= "docRoot    : " . self::$_docRoot . "\n"
@@ -121,9 +120,9 @@ class Relocator
 		$css = self::_trimUrls($css);
 
 		// rewrite
-		$callback = [self::$className, '_processUriCB'];
-		$css = preg_replace_callback('/@import\\s+([\'"])(.*?)[\'"]/', $callback, $css);
-		return preg_replace_callback('/url\\(\\s*([^\\)\\s]+)\\s*\\)/', $callback, $css);
+		$callback = self::_processUriCB(...);
+		$css = self::_checkResult(preg_replace_callback('/@import\\s+([\'"])(.*?)[\'"]/', $callback, $css));
+		return self::_checkResult(preg_replace_callback('/url\\(\\s*([^\\)\\s]+)\\s*\\)/', $callback, $css));
 	}
 
 	/**
@@ -173,7 +172,7 @@ class Relocator
 
 		// "unresolve" a symlink back to doc root
 		foreach ($symlinks as $link => $target) {
-			if (0 === strpos($path, (string) $target)) {
+			if (str_starts_with($path, (string) $target)) {
 				// replace $target with $link
 				$path = $link . substr($path, strlen($target));
 
@@ -189,7 +188,7 @@ class Relocator
 
 		// fix to root-relative URI
 		$uri = strtr($path, '/\\', '//');
-		$uri = self::removeDots($uri);
+		$uri = static::removeDots($uri);
 
 		self::$debugText .= sprintf("traversals removed : %s\n\n", $uri);
 
@@ -199,8 +198,6 @@ class Relocator
 	/**
 	 *	@param		array		$m
 	 *	@return		string
-	 * @noinspection PhpUnusedPrivateMethodInspection
-	 * @phpstan-ignore method.unused
 	 */
 	private static function _processUriCB(array $m): string
 	{
@@ -223,23 +220,23 @@ class Relocator
 		// root-relative
 		if ('/' !== $uri[0]
 			// protocol (non-data)
-			&& false === strpos($uri, '//')
+			&& !str_contains($uri, '//')
 			// data protocol
-			&& 0 !== strpos($uri, 'data:')
+			&& !str_starts_with($uri, 'data:')
 		) {
 			// URI is file-relative: rewrite depending on options
 			if (self::$_prependPath === null) {
-				$uri = self::rewriteRelative($uri, self::$_currentDir, self::$_docRoot, self::$_symlinks);
+				$uri = static::rewriteRelative($uri, self::$_currentDir, self::$_docRoot, self::$_symlinks);
 			} else {
 				$uri = self::$_prependPath . $uri;
 				if ($uri[0] === '/') {
 					$root = '';
 					$rootRelative = $uri;
-					$uri = $root . self::removeDots($rootRelative);
-				} elseif (preg_match('@^((https?:)?//([^/]+))/@', $uri, $m) && (false !== strpos($m[3], '.'))) {
+					$uri = $root . static::removeDots($rootRelative);
+				} elseif (preg_match('@^((https?:)?//([^/]+))/@', $uri, $m) && (str_contains($m[3], '.'))) {
 					$root = $m[1];
 					$rootRelative = substr($uri, strlen($root));
-					$uri = $root . self::removeDots($rootRelative);
+					$uri = $root . static::removeDots($rootRelative);
 				}
 			}
 		}
@@ -268,12 +265,26 @@ class Relocator
 	 */
 	private static function _trimUrls(string $css): string
 	{
-		return preg_replace('/
+		return self::_checkResult(preg_replace('/
 			url\\(      # url(
 			\\s*
 			([^\\)]+?)  # 1 = URI (assuming does not contain ")")
 			\\s*
 			\\)         # )
-		/x', 'url($1)', $css);
+		/x', 'url($1)', $css));
+	}
+
+	/**
+	 *	Returns result of a regular expression replacement or throws exception on failure.
+	 *	@param		string|NULL		$result
+	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
+	 */
+	private static function _checkResult(?string $result): string
+	{
+		if (null === $result) {
+			throw new RuntimeException('Regular expression replacement failed: ' . preg_last_error_msg());
+		}
+		return $result;
 	}
 }

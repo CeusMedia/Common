@@ -42,6 +42,7 @@ namespace CeusMedia\Common\CLI\Fork\Server\Client;
  */
 class WebProxy extends Abstraction
 {
+	#[\Override]
 	public function getRequest(): string
 	{
 		return http_build_query( $_REQUEST, "", "&" );

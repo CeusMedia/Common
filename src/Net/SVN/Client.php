@@ -84,7 +84,7 @@ class Client
 	 *	@param		string		$password
 	 *	@return		void
 	 */
-	public function authenticate( string $username, string $password ): void
+	public function authenticate( string $username, #[\SensitiveParameter] string $password ): void
 	{
 		svn_auth_set_parameter( SVN_AUTH_PARAM_NON_INTERACTIVE, 'true');
 		svn_auth_set_parameter( SVN_AUTH_PARAM_DEFAULT_USERNAME, $username );

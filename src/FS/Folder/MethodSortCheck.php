@@ -51,10 +51,6 @@ class MethodSortCheck
 
 	protected array $files		= [];
 
-	protected string $path;
-
-	protected array $extensions	= [];
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -62,10 +58,8 @@ class MethodSortCheck
 	 *	@param		array		$extensions		List of allowed Extensions
 	 *	@return		void
 	 */
-	public function __construct( string $path, array $extensions = ['php5', 'php'] )
+	public function __construct( protected string $path, protected array $extensions = ['php5', 'php'] )
 	{
-		$this->path			= $path;
-		$this->extensions	= $extensions;
 	}
 
 	/**

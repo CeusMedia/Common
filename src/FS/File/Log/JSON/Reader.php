@@ -43,18 +43,14 @@ use Exception;
  */
 class Reader
 {
-	/**	@var		string		$fileName		File Name of Log File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of Log File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**
@@ -86,6 +82,8 @@ class Reader
 		if( !file_exists( $fileName ) )
 			throw new Exception( 'Log File "'.$fileName.'" is not existing.' );
 		$lines		= file( $fileName );
+		if( FALSE === $lines )
+			throw new Exception( 'Log File "'.$fileName.'" is not readable.' );
 		foreach( $lines as $line ) {
 			$line	= trim( $line );
 			if( !$line )

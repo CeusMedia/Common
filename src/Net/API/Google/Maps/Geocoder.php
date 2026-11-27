@@ -49,6 +49,7 @@ use RuntimeException;
 class Geocoder extends GoogleRequest
 {
 	/** @var		string		$apiUrl			Google Maps API URL */
+	#[\Override]
 	public string $apiUrl				= "https://maps.googleapis.com/maps/api/geocode/xml";
 
 	/**
@@ -68,8 +69,9 @@ class Geocoder extends GoogleRequest
 		$cacheFile	= NULL;
 		if( $this->pathCache ){
 			$cacheFile	= $this->pathCache.$address.".xml.cache";
-			if( file_exists( $cacheFile ) && !$force )
+			if( file_exists( $cacheFile ) && !$force ){
 				return FileEditor::load( $cacheFile );
+			}
 		}
 		$xml	= $this->sendQuery( $query );
 		$doc	= new XmlElement( $xml );

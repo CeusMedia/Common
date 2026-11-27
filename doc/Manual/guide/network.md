@@ -79,18 +79,17 @@ catch( RuntimeException $e ){
 ```
 
 ??? info "User agent and response headers"
-    The default user agent is `CeusMedia-Common/1.1 Net\Reader`. `setUserAgent()` changes it for **all**
+    The default user agent is `CeusMedia-Common/1.2 Net\Reader`. `setUserAgent()` changes it for **all**
     readers, since it is stored statically – other classes using `Net\Reader` (like `Net\Site\Crawler`
     or `Net\API\Dyn`) change it, too. To set it for one request only, pass `CURLOPT_USERAGENT` to `read()`.
 
     `getHeaders()` returns the response header fields as list of
     [`Net\HTTP\Header\Field`](../api/Net/HTTP/Header/Field.md) objects. `getHeader()` with a header name
-    does not find any header in 1.1.1 – loop over `getHeaders()` instead:
+    returns its value – names are case-insensitive, repeated fields are joined by comma. A missing header
+    throws an `InvalidArgumentException`:
 
     ```php
-    foreach( $reader->getHeaders() as $field )
-    	if( 'content-type' === $field->getName() )			//  names are lower case
-    		$type	= $field->getValue();
+    $type	= $reader->getHeader( 'Content-Type' );			//  e.g. "text/html; charset=utf-8"
     ```
 
 `Net\Reader` is also used by [`XML\DOM\UrlReader`](../api/XML/DOM/UrlReader.md),
@@ -151,15 +150,15 @@ $response	= $reader->get( 'https://example.com/', $headers );
 | `setCurlOption( $key, $value )` | cURL option for all requests |
 | `setVerify( $host, $peer, $caPath, $caInfo )` | TLS verification, see [below](#tls-and-security) |
 | `getCurlInfo( $key )` | cURL info of last request, e.g. `http_code`, `total_time` |
-| `getResponseHeader( $name )` | response header of last GET request, repeated fields joined by comma |
+| `getResponseHeader( $name )` | response header of last request, case-insensitive, repeated fields joined by comma, `NULL` if missing |
 
-!!! warning "Known limitations in 1.1.1"
-    - The response of `get()` has no headers and always the status `200 OK` –
-      use `getCurlInfo( 'http_code' )` and `getResponseHeader()`. Responses of `post()` are complete.
-    - Headers and options given to `get()` or `post()` stay set for later requests of the same
-      reader – a `get()` after a `post()` is sent as POST. Use a new reader for each kind of request.
-    - `get()` damages binary bodies (images, archives); use `Net\Reader` for those.
-    - `post()` prefixes values starting with `@` by a backslash.
+Each request uses its own copy of the cURL session: headers and options given to `get()` or `post()`
+apply to this request only, settings made by the `set…()` methods apply to all requests.
+
+!!! info "Fixed in 1.2.0"
+    Up to 1.1.1, the response of `get()` had no headers and always the status `200 OK`, binary bodies
+    were damaged, headers and options of a request stayed set for later requests (a `get()` after a
+    `post()` was sent as POST), and `post()` prefixed values starting with `@` by a backslash.
 
 ### Sending POST data
 
@@ -399,7 +398,7 @@ listed in the public property `$denied` (images, PDF, office documents, media) a
 | Class | Purpose |
 |-------|---------|
 | [`Net\Connectivity`](../api/Net/Connectivity.md) | online check by socket (port 443) or `ping`, with callback on status change |
-| [`Net\AtomTime`](../api/Net/AtomTime.md) | current time from the time server of PTB (NTP) |
+| [`Net\AtomTime`](../api/Net/AtomTime.md) | current time from the time server of PTB (NTP), another server by `setServer()` |
 | [`Net\AtomServerTime`](../api/Net/AtomServerTime.md) | server time corrected by a stored difference to the atom time |
 | [`Net\XMPP\MessageSender`](../api/Net/XMPP/MessageSender.md), [`Net\XMPP\JID`](../api/Net/XMPP/JID.md) | send Jabber/XMPP messages |
 | [`Net\SVN\Client`](../api/Net/SVN/Client.md) | Subversion working copy, needs the PECL extension `svn` |

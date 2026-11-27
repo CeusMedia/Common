@@ -78,6 +78,23 @@ final class MethodFactoryTest extends BaseCase
 		$factory->setMethod( 'invalidMethod', [3] );
 		$creation	= $factory->call();
 	}
+
+	public function testCallProtected()
+	{
+		$factory	= new MethodFactory();
+		$factory->setClass( MethodFactoryTestClass::class, [2] );
+		$factory->setMethod( 'protectedMethod', [3] );
+		self::assertEquals( 5, $factory->call( TRUE, TRUE ) );
+	}
+
+	public function testCallProtectedException()
+	{
+		$this->expectException( 'BadMethodCallException' );
+		$factory	= new MethodFactory();
+		$factory->setClass( MethodFactoryTestClass::class, [2] );
+		$factory->setMethod( 'protectedMethod', [3] );
+		$factory->call();
+	}
 }
 
 class MethodFactoryTestClass
@@ -93,5 +110,9 @@ class MethodFactoryTestClass
 	public function callableMethod( $b ){
 		$this->b	= $b;
 		return $this->a * $this->b;
+	}
+
+	protected function protectedMethod( $b ){
+		return $this->a + $b;
 	}
 }

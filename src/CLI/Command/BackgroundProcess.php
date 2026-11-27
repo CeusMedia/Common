@@ -53,7 +53,16 @@ class BackgroundProcess
 
 	protected int $pid				= 0;
 
-	protected ?string $command		= NULL;
+	public ?string $command		= NULL {
+		set {
+			if( NULL === $value || !strlen( trim( $value ) ) )
+				throw new InvalidArgumentException( 'Command cannot be empty' );
+			if( $this->getStatus( FALSE ) )
+				throw new InvalidArgumentException( 'Command cannot be changed on a running process' );
+			$this->command	= $value;
+			$this->pid		= 0;
+		}
+	}
 
 	/**
 	 *	Constructor.
@@ -66,7 +75,7 @@ class BackgroundProcess
 		try{
 			self::$pidMax	= (int) FileReader::load( '/proc/sys/kernel/pid_max' );
 		}
-		catch( Exception $e ){}
+		catch( Exception ){}
 	}
 
 	/**
@@ -128,12 +137,7 @@ class BackgroundProcess
 	 */
 	public function setCommand( string $command ): self
 	{
-		if( !strlen( trim( $command ) ) )
-			throw new InvalidArgumentException( 'Command cannot be empty' );
-		if( $this->getStatus( FALSE ) )
-			throw new InvalidArgumentException( 'Command cannot be changed on a running process' );
 		$this->command	= $command;
-		$this->pid		= 0;
 		return $this;
 	}
 

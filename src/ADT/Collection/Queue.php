@@ -42,7 +42,7 @@ use RuntimeException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Queue implements Countable
+class Queue implements Countable, \Stringable
 {
 	/**	@var		array		$queue			Array of all elements in queue */
  	protected array $queue		= [];
@@ -63,6 +63,7 @@ class Queue implements Countable
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return "(".implode( "|", $this->queue ).")";
@@ -86,6 +87,7 @@ class Queue implements Countable
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->queue );

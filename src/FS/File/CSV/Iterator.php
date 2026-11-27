@@ -21,21 +21,31 @@ use RuntimeException;
  */
 class Iterator implements BaseIterator
 {
-	protected const STATUS_NEW		= 0;
-	protected const STATUS_OPENING	= 1;
-	protected const STATUS_OPEN		= 2;
+	protected const int STATUS_NEW		= 0;
+	protected const int STATUS_OPENING	= 1;
+	protected const int STATUS_OPEN		= 2;
 
 	public static int $maxRowSize		= 4096;
 
 	protected ?array $currentLine		= NULL;
 	protected int $currentNr			= 0;
-	protected string $delimiter			= ',';
-	protected string $enclosure			= '"';
-	protected string $filePath;
+	public string $delimiter			= ',' {
+		set {
+			if( strlen( $value ) === 0 )
+				throw new InvalidArgumentException( 'Delimiter cannot be empty' );
+			$this->delimiter	= $value;
+		}
+	}
+	public string $enclosure			= '"' {
+		set {
+			if( strlen( $value ) === 0 )
+				throw new InvalidArgumentException( 'Enclosure cannot be empty' );
+			$this->enclosure	= $value;
+		}
+	}
 	protected mixed $filePointer;
 	protected ?array $headers			= NULL;
 	protected int $status				= self::STATUS_NEW;
-	protected bool $useHeaders			= FALSE;
 	protected bool $verbose				= FALSE;
 
 	/**
@@ -48,10 +58,8 @@ class Iterator implements BaseIterator
 	 *	@param		string|NULL		$enclosure		Enclosure sign
 	 *	@return		void
 	 */
-	public function __construct( string $filePath, bool $useHeaders = FALSE, ?string $delimiter = NULL, ?string $enclosure = NULL )
+	public function __construct( protected string $filePath, protected bool $useHeaders = FALSE, ?string $delimiter = NULL, ?string $enclosure = NULL )
 	{
-		$this->filePath			= $filePath;
-		$this->useHeaders		= $useHeaders;
 		if( !is_null( $delimiter ) )
 			$this->setDelimiter( $delimiter );
 		if( !is_null( $enclosure ) )
@@ -64,6 +72,7 @@ class Iterator implements BaseIterator
 	 *	@access		public
 	 *	@return		array|NULL		First or latest read CSV line as array
 	 */
+	#[\Override]
 	public function current(): ?array
 	{
 		if( $this->status !== self::STATUS_OPEN )
@@ -103,7 +112,7 @@ class Iterator implements BaseIterator
 			$this->open();
 		if( !$this->useHeaders )
 			return [];
-		return $this->headers;
+		return $this->headers ?? [];
 	}
 
 	/**
@@ -112,6 +121,7 @@ class Iterator implements BaseIterator
 	 *	@access		public
 	 *	@return		integer		Current line number (starting with 1)
 	 */
+	#[\Override]
 	public function key(): int
 	{
 		if( $this->status !== self::STATUS_OPEN )
@@ -125,6 +135,7 @@ class Iterator implements BaseIterator
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function next(): void
 	{
 		$this->verbose && remark( ' - #'.$this->key().': next' );
@@ -140,6 +151,7 @@ class Iterator implements BaseIterator
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function rewind(): void
 	{
 		$this->verbose && remark( ' - #'.$this->key().': rewind' );
@@ -168,8 +180,6 @@ class Iterator implements BaseIterator
 	 */
 	public function setDelimiter( string $delimiter ): self
 	{
-		if( strlen( $delimiter ) === 0 )
-			throw new InvalidArgumentException( 'Delimiter cannot be empty' );
 		$this->delimiter	= $delimiter;
 		return $this;
 	}
@@ -182,8 +192,6 @@ class Iterator implements BaseIterator
 	 */
 	public function setEnclosure( string $enclosure ): self
 	{
-		if( strlen( $enclosure ) === 0 )
-			throw new InvalidArgumentException( 'Enclosure cannot be empty' );
 		$this->enclosure	= $enclosure;
 		return $this;
 	}
@@ -206,6 +214,7 @@ class Iterator implements BaseIterator
 	 *	@access		public
 	 *	@return		boolean
 	 */
+	#[\Override]
 	public function valid(): bool
 	{
 		$this->verbose && remark( ' - #'.$this->key().': valid' );
@@ -239,8 +248,15 @@ class Iterator implements BaseIterator
 		$this->status = self::STATUS_OPEN;
 	}
 
+	/**
+	 *	@return		array|NULL
+	 *	@throws		RuntimeException		if max row size is not positive or file pointer is lost
+	 */
 	protected function readCurrentLine(): ?array
 	{
+		$maxRowSize	= self::$maxRowSize;
+		if( $maxRowSize < 1 )
+			throw new RuntimeException( 'Max row size must be at least 1, '.$maxRowSize.' given' );
 		$this->verbose && remark( ' - #'.$this->key().': readCurrentLine' );
 		if( !is_resource( $this->filePointer ) )
 			throw new RuntimeException( 'Lost connection to file pointer' );
@@ -248,19 +264,19 @@ class Iterator implements BaseIterator
 		if( feof( $this->filePointer ) )
 			return NULL;
 
- 		$line	= fgets( $this->filePointer, self::$maxRowSize );
+ 		$line	= fgets( $this->filePointer, $maxRowSize );
 		while( FALSE === $line || 0 === strlen( trim( $line ) ) ){
 			if( feof( $this->filePointer ) )
 				return NULL;
-			$line	= fgets( $this->filePointer, self::$maxRowSize );
+			$line	= fgets( $this->filePointer, $maxRowSize );
 		}
 		if( $this->currentNr === 0 )
 			$line	= $this->removeBOM( $line );
-		$data	= str_getcsv( $line, $this->delimiter, $this->enclosure );
+		$data	= str_getcsv( $line, $this->delimiter, $this->enclosure, '\\' );
 
 		$map	= [];
 		foreach( $data as $key => $value ){
-			$value	= trim( $value );
+			$value	= trim( $value ?? '' );
 			$mapKey	= $key;
 			if( $this->useHeaders && $this->headers && array_key_exists( $key, $this->headers ) )
 				$mapKey	= $this->headers[$key];

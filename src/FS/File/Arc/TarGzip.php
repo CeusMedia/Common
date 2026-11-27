@@ -50,6 +50,7 @@ class TarGzip extends Tar
 	 *	@return		bool
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function open( string $fileName ): bool
 	{
 		// If the tar file doesn't exist...
@@ -81,6 +82,7 @@ class TarGzip extends Tar
 	 *	@return		int				Number of written bytes
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function save( ?string $fileName = NULL ): int
 	{
 		if( !$fileName ){

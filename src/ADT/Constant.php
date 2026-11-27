@@ -95,7 +95,7 @@ class Constant
 			if( substr( $excludePrefix, 0, $length ) !== $prefix )
 				$excludePrefix	= $prefix.$excludePrefix;
 			foreach( $map as $key => $value ){
-				if( substr( $key, 0, strlen( $excludePrefix ) ) === $excludePrefix )
+				if( str_starts_with($key, $excludePrefix) )
 					unset( $map[$key] );
 			}
 		}

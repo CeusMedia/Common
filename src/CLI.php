@@ -182,6 +182,8 @@ class CLI
 	public function log( string $message ): bool
 	{
 		if( is_object( $this->logger ) ){
+			if( !method_exists( $this->logger, 'log' ) )
+				throw new RuntimeException( 'Logger of class '.$this->logger::class.' has no method log' );
 			$this->logger->log( $message );
 			return TRUE;
 		}
@@ -231,7 +233,7 @@ class CLI
 				$sfi	= $item->count( FS::TYPE_FILE | FS::TYPE_LINK, TRUE );
 				$perm	= 'd'.FilePermissions::getStringFromFile( $item->getPathName() );
 				$date	= date( 'y-m-d H:i', (int) $item->getTime() );
-				CLI::out( join( [
+				CLI::out( join( '', [
 					Text::padRight( $name, $freeSize ),
 					$mimeType ? Text::padLeft( '[folder]', 20 ) : '',
 					Text::padLeft( $sfo.'/'.$sfi, 12 ),
@@ -249,7 +251,7 @@ class CLI
 				$size	= Text::formatBytes( $item->getSize() );
 				$perm	= FilePermissions::getStringFromFile( $item->getPathName() );
 				$date	= date( 'y-m-d H:i', (int) $item->getTime() );
-				CLI::out( join( [
+				CLI::out( join( '', [
 					Text::padRight( $name, $freeSize ),
 					$mimeType ? Text::padLeft( $mime, 20 ) : '',
 					Text::padLeft( $size, 12 ),

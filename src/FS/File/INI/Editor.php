@@ -76,6 +76,7 @@ class Editor extends Reader
 	public function activateProperty( string $key, ?string $section = NULL ): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( !$this->hasProperty( $key, $section ) )
 				throw new InvalidArgumentException( 'Key "'.$key.'" is not existing in section "'.$section.'"' );
 			if( $this->isActiveProperty( $key, $section ) )
@@ -175,6 +176,7 @@ class Editor extends Reader
 	public function deactivateProperty( string $key, ?string $section = NULL): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( !$this->hasProperty( $key, $section ) )
 				throw new InvalidArgumentException( 'Key "'.$key.'" is not existing in section "'.$section.'"' );
 			if( !$this->isActiveProperty( $key, $section ) )
@@ -215,6 +217,7 @@ class Editor extends Reader
 	public function removeProperty( string $key, ?string $section = NULL ): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( !$this->hasProperty( $key, $section ) )
 				throw new InvalidArgumentException( 'Key "'.$key.'" is not existing in section "'.$section.'"' );
 			$this->deleted[$section][] = $key;
@@ -255,6 +258,7 @@ class Editor extends Reader
 	public function renameProperty( string $key, string $new, ?string $section = NULL ): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( !$this->hasProperty( $key, $section ) )
 				throw new InvalidArgumentException( 'Key "'.$key.'" is not existing in section "'.$section.'"' );
 			$this->properties[$section][$new]	= $this->properties[$section][$key];
@@ -291,6 +295,8 @@ class Editor extends Reader
 		$content	= FileReader::load( $this->file->getPathName() );
 		$regexp		= "/(.*)(".preg_quote( '['.$oldSection.']', '/' ).")(.*)/si";
 		$content	= preg_replace( $regexp, "$1[".$newSection."]$3", $content );
+		if( NULL === $content )
+			throw new RuntimeException( 'Renaming section failed: '.preg_last_error_msg() );
 		$result		= FileWriter::save( $this->file->getPathName(), $content );
 		$this->added	= [];
 		$this->deleted	= [];
@@ -310,6 +316,7 @@ class Editor extends Reader
 	public function setComment( string $key, ?string $comment, ?string $section = NULL ): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( !$this->hasProperty( $key, $section ) )
 				throw new InvalidArgumentException( 'Key "'.$key.'" is not existing in Section "'.$section.'".' );
 			$this->comments[$section][$key] = $comment;
@@ -334,6 +341,7 @@ class Editor extends Reader
 	public function setProperty( string $key, mixed $value, ?string $section = NULL ): bool
 	{
 		if( $this->usesSections() ){
+			$section	= $this->requireSection( $section );
 			if( $this->hasSection( $section ) && $this->hasProperty( $key, $section ) ){
 				if( $this->properties[$section][$key] !== $value )
 					$this->markChanged( $key, $section );
@@ -475,5 +483,19 @@ class Editor extends Reader
 		$this->changed	= [];
 		$this->read();
 		return $result;
+	}
+
+	/**
+	 *	Returns given section name or throws exception if none given.
+	 *	@access		protected
+	 *	@param		string|NULL	$section		Section name
+	 *	@return		string
+	 *	@throws		InvalidArgumentException	if no section is given
+	 */
+	protected function requireSection( ?string $section ): string
+	{
+		if( NULL === $section || '' === $section )
+			throw new InvalidArgumentException( 'No section given' );
+		return $section;
 	}
 }

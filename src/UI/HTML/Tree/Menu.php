@@ -65,7 +65,7 @@ class Menu
 	public function buildMenuFromMenuList( TreeMenuCollection $list ): string
 	{
 		$tree		= $this->buildMenuRecursive( $list );
-		return HtmlTag::create( 'div', $tree, $list->getAttributes( TRUE ) );
+		return HtmlTag::create( 'div', $tree, iterator_to_array( $list->attributes ) );
 	}
 
 	/**
@@ -108,10 +108,10 @@ class Menu
 	{
 		$list	= [];
 		foreach( $tree->getChildren() as $child ){
-			$class		= $child->getAttributes()->get( 'class' );
+			$class		= $child->getAttribute( 'class' );
 			$label		= $child->label;
 			if( !empty( $child->url ) )
-				$label	= HtmlElements::Link( $child->url, $child->label, $class, $this->target );
+				$label	= HtmlElements::Link( $child->url, $child->label, '' !== $class ? $class : NULL, $this->target );
 			else
 				$label	= HtmlTag::create( 'span', $child->label );
 

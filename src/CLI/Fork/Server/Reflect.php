@@ -42,6 +42,7 @@ namespace CeusMedia\Common\CLI\Fork\Server;
  */
 class Reflect extends Abstraction
 {
+	#[\Override]
 	protected function handleRequest( string $request ): string
 	{
 		$buffer		= ["\n"];

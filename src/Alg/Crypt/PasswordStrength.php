@@ -65,12 +65,13 @@ class PasswordStrength
 	 *	@param		string		$password
 	 *	@return		int			between -300 and +56
 	 */
-	public static function getScore( string $password ): int
+	public static function getScore( #[\SensitiveParameter] string $password ): int
 	{
 		$score	= 0;
 
 		//  --  LENGTH  --  //
-		$length	= strlen( $password );
+		//  count characters, not bytes (fall back to bytes for invalid UTF-8)
+		$length	= preg_match_all( '/./su', $password ) ?: strlen( $password );
 		$min	= self::$minLength;
 		// Password too short
 		if( $length < $min )
@@ -134,7 +135,7 @@ class PasswordStrength
 	 *	@param		string		$password
 	 *	@return		int			between -300 and +100
 	 */
-	public static function getStrength( string $password ): int
+	public static function getStrength( #[\SensitiveParameter] string $password ): int
 	{
 		$score	= self::getScore( $password );
 		return self::normaliseScore( $score );

@@ -55,10 +55,10 @@ use RuntimeException;
  */
 class Gravatar
 {
-	const RATING_G		= 0;
-	const RATING_PG		= 1;
-	const RATING_R		= 2;
-	const RATING_X		= 3;
+	const int RATING_G		= 0;
+	const int RATING_PG		= 1;
+	const int RATING_R		= 2;
+	const int RATING_X		= 3;
 
 	protected string $url		= 'https://secure.gravatar.com/avatar/';
 	protected string $urlRpc	= 'https://secure.gravatar.com/xmlrpc';
@@ -93,18 +93,18 @@ class Gravatar
 	 *	@throws		InvalidArgumentException
 	 *	@throws		Exception
 	 */
-	protected function callXmlRpc( string $email, string $method, array $arguments ): array
+	protected function callXmlRpc( string $email, string $method, #[\SensitiveParameter] array $arguments ): array
 	{
 		if( !array_key_exists( 'password', $arguments ) )
 			throw new InvalidArgumentException( 'argument "password" is missing' );
-		$hash		= md5( strtolower( trim( $email ) ) );
+		$hash		= static::hashEmail( $email );
 		$client		= new RpcClient( $this->urlRpc.'?user='.$hash );
 		return $client->call( 'grav.'.$method, [(object) $arguments] );
 	}
 
-	public function exists( string $email, string $password ): bool
+	public function exists( string $email, #[\SensitiveParameter] string $password ): bool
 	{
-		$hash		= md5( strtolower( trim( $email ) ) );
+		$hash		= static::hashEmail( $email );
 		$data		= ['password' => $password, 'hashes' => [$hash]];
 		$response	= $this->callXmlRpc( $email, 'exists', $data );
 		return (bool) $response[0][$hash];
@@ -118,7 +118,7 @@ class Gravatar
 	 */
 	public function getUrl( string $email ): string
 	{
-		$hash	= md5( strtolower( trim( $email ) ) );
+		$hash	= static::hashEmail( $email );
 		$query	= [
 			's'	=> $this->size,
 			'd'	=> $this->default,
@@ -127,7 +127,7 @@ class Gravatar
 		return $this->url.$hash.'?'.http_build_query( $query, '', '&amp;' );
 	}
 
-	public function listAddresses( string $email, string $password ): array
+	public function listAddresses( string $email, #[\SensitiveParameter] string $password ): array
 	{
 		$response	= $this->callXmlRpc( $email, 'addresses', ['password' => $password] );
 		$ratings	= [0 => 'g', 1 => 'pg', 2 => 'r', 3 => 'x'];
@@ -136,7 +136,7 @@ class Gravatar
 		return $response[0];
 	}
 
-	public function listImages( string $email, string $password ): array
+	public function listImages( string $email, #[\SensitiveParameter] string $password ): array
 	{
 		$response	= $this->callXmlRpc( $email, 'userimages', ['password' => $password] );
 		$list		= [];
@@ -218,7 +218,7 @@ class Gravatar
 	 *	@todo		test, code doc
 	 *	@noinspection PhpUnreachableStatementInspection
 	 */
-	public function removeImage( string $email, string $password, string $imageId, int $rating = 0 ): bool
+	public function removeImage( string $email, #[\SensitiveParameter] string $password, string $imageId, int $rating = 0 ): bool
 	{
 		throw new RuntimeException( 'Not tested yet' );
 		/** @phpstan-ignore deadCode.unreachable */
@@ -243,7 +243,7 @@ class Gravatar
 	 *	@todo		test, code doc
 	 *	@noinspection PhpUnreachableStatementInspection
 	 */
-	public function saveImage( string $email, string $password, string $imageDataBase64, int $rating = 0 ): bool|string
+	public function saveImage( string $email, #[\SensitiveParameter] string $password, string $imageDataBase64, int $rating = 0 ): bool|string
 	{
 		throw new RuntimeException( 'Not tested yet' );
 		/** @phpstan-ignore deadCode.unreachable */
@@ -268,7 +268,7 @@ class Gravatar
 	 *	@todo		test, code doc
 	 *	@noinspection PhpUnreachableStatementInspection
 	 */
-	public function saveImageFromUrl( string $email, string $password, string $imageUrl, int $rating = 0 ): bool|string
+	public function saveImageFromUrl( string $email, #[\SensitiveParameter] string $password, string $imageUrl, int $rating = 0 ): bool|string
 	{
 		throw new RuntimeException( 'Not tested yet' );
 		/** @phpstan-ignore deadCode.unreachable */
@@ -291,7 +291,7 @@ class Gravatar
 	 *	@todo		test, code doc
 	 *	@noinspection PhpUnreachableStatementInspection
 	 */
-	public function setAddressImage( string $email, string $password, string $address, string $imageId ): array
+	public function setAddressImage( string $email, #[\SensitiveParameter] string $password, string $address, string $imageId ): array
 	{
 		throw new RuntimeException( 'Not tested yet' );
 		/** @phpstan-ignore deadCode.unreachable */
@@ -315,7 +315,7 @@ class Gravatar
 	 *	@todo		test, code doc
 	 *	@noinspection PhpUnreachableStatementInspection
 	 */
-	public function unsetAddressImage( string $email, string $password, string $address ): array
+	public function unsetAddressImage( string $email, #[\SensitiveParameter] string $password, string $address ): array
 	{
 		throw new RuntimeException( 'Not tested yet' );
 		/** @phpstan-ignore deadCode.unreachable */
@@ -324,5 +324,20 @@ class Gravatar
 			'addresses'	=> [$address],
 		] );
 		return $response[0];
+	}
+
+	/**
+	 *	Returns hash of normalized email address, as used by Gravatar.
+	 *	@access		protected
+	 *	@static
+	 *	@param		string		$email			Email address
+	 *	@return		string
+	 */
+	protected static function hashEmail( string $email ): string
+	{
+		return $email
+			|> trim(...)
+			|> strtolower(...)
+			|> md5(...);
 	}
 }

@@ -50,18 +50,14 @@ class Creator
 	/**	@var	string|NULL				$currentSection	Current working Section */
 	protected ?string $currentSection	= NULL;
 
-	/**	@var	bool					$useSections	Flag: use Sections within Ini File */
-	protected bool $useSections			= FALSE;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		bool		$useSections	Flag: use Sections within Ini File
 	 *	@return		void
 	 */
-	public function __construct( bool $useSections = FALSE )
+	public function __construct( protected bool $useSections = FALSE )
 	{
-		$this->useSections = $useSections;
 	}
 
 	/**

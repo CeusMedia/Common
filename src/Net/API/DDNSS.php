@@ -59,7 +59,7 @@ class DDNSS
 	 *	@todo		parse response header DDNSS-Response
 	 *	@todo		and handle update errors
 	 */
-	public static function update( string $key, string|array $hosts ): int
+	public static function update( #[\SensitiveParameter] string $key, string|array $hosts ): int
 	{
 		if( is_array( $hosts ) )
 			$hosts	= implode( ",", $hosts );

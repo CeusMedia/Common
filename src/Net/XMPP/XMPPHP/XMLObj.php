@@ -155,7 +155,7 @@ class XMLObj
 	{
 		#TODO attrs is ignored
 		foreach($this->subs as $sub) {
-			if($sub->name == $name and ($ns == null or $sub->ns == $ns)) {
+			if(($name == "*" or $sub->name == $name) and ($ns == null or $sub->ns == $ns)) {
 				return $sub;
 			}
 		}

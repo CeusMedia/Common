@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Net\FTP;
 
+use RuntimeException;
+
 /**
  *	Reader for FTP Connections.
  *	@category		Library
@@ -48,18 +50,14 @@ class Reader
 		'l'	=> "link"
 	];
 
-	/**	@var		Connection		$connection		FTP Connection Object */
-	protected Connection $connection;
-
 	/**
 	 *	Constructor
 	 *	@access		public
 	 *	@param		Connection		$connection		FTP Connection Object
 	 *	@return		void
 	 */
-	public function __construct( Connection $connection )
+	public function __construct( protected Connection $connection )
 	{
-		$this->connection	= $connection;
 	}
 
 	/**
@@ -74,7 +72,7 @@ class Reader
 		$this->connection->checkConnection();
 		if( $target === NULL || strlen( trim( $target ) ) === 0 )
 			$target	= $fileName;
-		return @ftp_get( $this->connection->getResource(), $target, $fileName, $this->connection->mode );
+		return @ftp_get( $this->connection->requireResource(), $target, $fileName, $this->connection->mode );
 	}
 
 	/**
@@ -128,7 +126,7 @@ class Reader
 		$parsed	= [];
 		if( !$path )
 			$path	= $this->getPath();
-		$list	= ftp_rawlist( $this->connection->getResource(), $path );
+		$list	= ftp_rawlist( $this->connection->requireResource(), $path );
 		if( is_array( $list ) ){
 			foreach( $list as $current ){
 				$data	= $this->parseListEntry( $current );
@@ -192,11 +190,14 @@ class Reader
 	 *	@access		protected
 	 *	@param		string		$entry		Entry of List
 	 *	@return		array
+	 *	@throws		RuntimeException	if splitting the entry fails
 	 */
 	protected function parseListEntry( string $entry ): array
 	{
 		$data	= [];
 		$parts	= preg_split("/\s+/", $entry, 9 );
+		if( FALSE === $parts )
+			throw new RuntimeException( 'Splitting list entry failed: '.preg_last_error_msg() );
 		if( $parts[0] == "total" )
 			return [];
 		$data['isdir']			= $parts[0][0] === "d";

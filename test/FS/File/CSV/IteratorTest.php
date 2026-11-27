@@ -10,6 +10,7 @@ namespace CeusMedia\CommonTest\FS\File\CSV;
 
 use CeusMedia\Common\FS\File\CSV\Iterator;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
 use CeusMedia\CommonTest\MockAntiProtection;
 
 /**
@@ -154,5 +155,13 @@ class IteratorTest extends BaseCase
 		$assertion	= '#';
 		$creation	= $this->iterator->getEnclosure();
 		self::assertEquals( $assertion, $creation );
+	}
+
+	public function testDelimiterPropertyHook()
+	{
+		$this->iterator->delimiter	= '|';
+		self::assertSame( '|', $this->iterator->getDelimiter() );
+		$this->expectException( InvalidArgumentException::class );
+		$this->iterator->delimiter	= '';
 	}
 }

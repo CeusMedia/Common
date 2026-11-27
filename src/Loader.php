@@ -112,6 +112,7 @@ class Loader
 	 *	@throws		DeprecationException
 	 *	@deprecated	use constructor or Loader::create instead
 	 */
+	#[\Deprecated( message: 'use new Loader(…) or Loader::create(…) instead', since: '1.0' )]
 	public static function registerNew( array|string|NULL $extensions = NULL, ?string $prefix = NULL, ?string $path = NULL, ?string $logFile = NULL, int $verbose = 0 ): self
 	{
 		Deprecation::getInstance()
@@ -221,6 +222,7 @@ class Loader
 	 *	@return		bool
 	 *	@deprecated	use register instead
 	 */
+	#[\Deprecated( message: 'use register() instead' )]
 	public function registerAutoloader(): bool
 	{
 		return spl_autoload_register( [$this, 'loadClass'] );
@@ -237,7 +239,7 @@ class Loader
 	{
 		if( is_string( $extensions ) )
 			$extensions	= explode( ',', $extensions );
-		$extensions	= array_map( static fn( string $extension): string => trim( $extension), $extensions );
+		$extensions	= array_map( trim( ...), $extensions );
 		$extensions	= array_filter( $extensions );
 		if( 0 === count( $extensions ) )
 			throw new InvalidArgumentException( 'At least one extension must be given' );
@@ -324,6 +326,7 @@ class Loader
 	 *	@return		bool
 	 *	@deprecated	use unregister instead
 	 */
+	#[\Deprecated( message: 'use unregister() instead' )]
 	public function unregisterAutoloader(): bool
 	{
 		return spl_autoload_unregister( [$this, 'loadClass'] );

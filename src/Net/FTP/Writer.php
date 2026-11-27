@@ -44,18 +44,14 @@ use RuntimeException;
  */
 class Writer
 {
-	/**	@var		Connection		$connection		FTP connection object */
-	protected Connection $connection;
-
 	/**
 	 *	Constructor
 	 *	@access		public
 	 *	@param		Connection		$connection		FTP connection object
 	 *	@return		void
 	 */
-	public function __construct( Connection $connection )
+	public function __construct( protected Connection $connection )
 	{
-		$this->connection	= $connection;
 	}
 
 	/**
@@ -69,7 +65,7 @@ class Writer
 	public function changeRights( string $fileName, int $mode ): int
 	{
 		$this->connection->checkConnection();
-		$result = @ftp_chmod( $this->connection->getResource(), $mode, $fileName );
+		$result = @ftp_chmod( $this->connection->requireResource(), $mode, $fileName );
 		if( FALSE === $result )
 			throw new RuntimeException( 'Changing rights for "'.$fileName.'" is not possible' );
 		return $result;
@@ -85,11 +81,17 @@ class Writer
 	public function copyFile( string $from, string $to ): bool
 	{
 		$this->connection->checkConnection();
-		$temp	= uniqid( (string) time() ).".temp";
+		$temp	= tempnam( sys_get_temp_dir(), 'FtpCopy' );
+		if( FALSE === $temp )
+			throw new RuntimeException( 'Temporary file could not be created.' );
 		$reader	= new Reader( $this->connection );
 		$reader->setPath( $this->getPath() );
-		if( !$reader->getFile( $from, $temp ) )
+		if( !$reader->getFile( $from, $temp ) ){
+			//  ftp_get() removes the local file on failure
+			if( file_exists( $temp ) )
+				unlink( $temp );
 			throw new RuntimeException( 'File "'.$from.'" could not be received.' );
+		}
 		if( !$this->putFile( $temp, $to ) )
 		{
 			unlink( $temp );
@@ -130,7 +132,7 @@ class Writer
 	public function createFolder( string $folderName ): bool
 	{
 		$this->connection->checkConnection();
-		return (bool) ftp_mkdir( $this->connection->getResource(), $folderName );
+		return (bool) ftp_mkdir( $this->connection->requireResource(), $folderName );
 	}
 
 	/**
@@ -153,7 +155,7 @@ class Writer
 	public function moveFile( string $from, string $to ): bool
 	{
 		$this->connection->checkConnection();
-		return @ftp_rename( $this->connection->getResource(), $from, $to );
+		return @ftp_rename( $this->connection->requireResource(), $from, $to );
 	}
 
 	/**
@@ -166,9 +168,9 @@ class Writer
 	public function moveFolder( string $from, string $to ): bool
 	{
 		$this->connection->checkConnection();
-		if( ftp_size( $this->connection->getResource(), $from ) != -1 )
+		if( ftp_size( $this->connection->requireResource(), $from ) != -1 )
 			throw new RuntimeException( 'Folder "'.$from.'" is not existing.' );
-		return @ftp_rename( $this->connection->getResource(), $from, $to );
+		return @ftp_rename( $this->connection->requireResource(), $from, $to );
 	}
 
 	/**
@@ -181,7 +183,7 @@ class Writer
 	public function putFile( string $fileName, string $target ): bool
 	{
 		$this->connection->checkConnection();
-		return @ftp_put( $this->connection->getResource(), $target, $fileName, $this->connection->mode );
+		return @ftp_put( $this->connection->requireResource(), $target, $fileName, $this->connection->mode );
 	}
 
 	/**
@@ -193,7 +195,7 @@ class Writer
 	public function removeFile( string $fileName ): bool
 	{
 		$this->connection->checkConnection();
-		return @ftp_delete( $this->connection->getResource(), $fileName );
+		return @ftp_delete( $this->connection->requireResource(), $fileName );
 	}
 
 	/**
@@ -215,7 +217,7 @@ class Writer
 					$this->removeFile( $folderName."/".$entry['name'] );
 			}
 		}
-		return @ftp_rmdir( $this->connection->getResource(), $folderName );
+		return @ftp_rmdir( $this->connection->requireResource(), $folderName );
 	}
 
 	/**
@@ -228,7 +230,7 @@ class Writer
 	public function renameFile( string $from, string $to ): bool
 	{
 		$this->connection->checkConnection();
-		return @ftp_rename( $this->connection->getResource(), $from, $to );
+		return @ftp_rename( $this->connection->requireResource(), $from, $to );
 	}
 
 	/**

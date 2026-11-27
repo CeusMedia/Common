@@ -33,6 +33,7 @@ namespace CeusMedia\Common\Alg\Time;
 use Exception;
 use InvalidArgumentException;
 use OutOfBoundsException;
+use RuntimeException;
 
 /**
  *	...
@@ -48,11 +49,9 @@ class DurationPhraser
 {
 	protected string $patternLabel	= '@(.*){([smhDWMY])}(.*)::([0-9]+)$@';
 	protected string $patternData	= '@::[0-9]+$@';
-	protected DurationPhraseRanges $ranges;
 
-	public function __construct( DurationPhraseRanges $ranges )
+	public function __construct( protected DurationPhraseRanges $ranges )
 	{
-		$this->ranges	= $ranges;
 	}
 
 	public static function fromArray( array $ranges = [] ): self
@@ -65,15 +64,17 @@ class DurationPhraser
 	{
 		if( !count( $this->ranges ) )
 			throw new Exception( 'No ranges defined' );
-		$callback	= [$this, 'insertDates'];
+		$callback	= $this->insertDates(...);
 		$ranges		= $this->ranges->getRanges();
 		krsort( $ranges );
 		foreach( $ranges as $from => $label ){
 			if( $from > $seconds )
 				continue;
 			$value	= $label."::".$seconds;
-			$label	= preg_replace_callback( $this->patternLabel, $callback, $value );
-			return preg_replace( $this->patternData, "", $label );
+			$label	= preg_replace_callback( $this->patternLabel, $callback, $value )
+				?? throw new RuntimeException( 'Inserting dates into phrase failed: '.preg_last_error_msg() );
+			return preg_replace( $this->patternData, "", $label )
+				?? throw new RuntimeException( 'Removing data from phrase failed: '.preg_last_error_msg() );
 		}
 		throw new OutOfBoundsException( 'No range defined for '.$seconds.' seconds' );
 	}

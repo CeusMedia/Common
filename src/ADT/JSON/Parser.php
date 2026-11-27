@@ -46,9 +46,9 @@ use RuntimeException;
  */
 class Parser
 {
-	public const STATUS_EMPTY		= 0;
-	public const STATUS_PARSED		= 1;
-	public const STATUS_ERROR		= 2;
+	public const int STATUS_EMPTY		= 0;
+	public const int STATUS_PARSED		= 1;
+	public const int STATUS_ERROR		= 2;
 
 	protected int $status			= 0;
 

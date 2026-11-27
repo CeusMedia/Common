@@ -46,9 +46,6 @@ use Throwable;
  */
 class Ambiguous extends Exception
 {
-	/**	@var		array		$variants		List of possible variants or... candidates */
-	protected array $variants	= [];
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -58,10 +55,9 @@ class Ambiguous extends Exception
 	 *	@param		array			$variants		List of possible variants or... candidates
 	 *	@return		void
 	 */
-	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, array $variants = [] )
+	public function __construct( string $message, int $code = 0, ?Throwable $previous = NULL, protected array $variants = [] )
 	{
 		parent::__construct( $message, $code, $previous );
-		$this->variants	= $variants;
 	}
 
 	/**

@@ -26,11 +26,11 @@ namespace CeusMedia\Common;
  */
 class FS
 {
-	public const TYPE_UNKNOWN	= 0;
-	public const TYPE_ALL		= 1;
-	public const TYPE_FILE		= 2;
-	public const TYPE_LINK		= 4;
-	public const TYPE_FOLDER	= 8;
+	public const int TYPE_UNKNOWN	= 0;
+	public const int TYPE_ALL		= 1;
+	public const int TYPE_FILE		= 2;
+	public const int TYPE_LINK		= 4;
+	public const int TYPE_FOLDER	= 8;
 
 //	public function __construct(){
 //	}

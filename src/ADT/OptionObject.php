@@ -89,6 +89,7 @@ class OptionObject implements ArrayAccess, Countable
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->options );
@@ -155,6 +156,7 @@ class OptionObject implements ArrayAccess, Countable
 	 *	@param		string		$offset			Option Key
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function offsetExists( mixed $offset ): bool
 	{
 		return $this->hasOption( (string) $offset );
@@ -166,6 +168,7 @@ class OptionObject implements ArrayAccess, Countable
 	 *	@param		string		$offset			Option key
 	 *	@return		mixed
 	 */
+	#[\Override]
 	public function offsetGet( mixed $offset ): mixed
 	{
 		return $this->getOption( (string) $offset );
@@ -178,6 +181,7 @@ class OptionObject implements ArrayAccess, Countable
 	 *	@param		mixed		$value			Option Value
 	 *	@return		void
 	 */
+	#[\Override]
 	public function offsetSet( mixed $offset, mixed $value ): void
 	{
 		$this->setOption( (string) $offset, $value );
@@ -189,6 +193,7 @@ class OptionObject implements ArrayAccess, Countable
 	 *	@param		string		$offset			Option Key
 	 *	@return		void
 	 */
+	#[\Override]
 	public function offsetUnset( mixed $offset ): void
 	{
 		$this->removeOption( (string) $offset );

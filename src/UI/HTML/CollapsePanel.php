@@ -41,6 +41,7 @@ namespace CeusMedia\Common\UI\HTML;
  */
 class CollapsePanel extends Panel
 {
+	#[\Override]
 	public static string $classPanel	= "collapsable";
 
 	/**
@@ -56,6 +57,7 @@ class CollapsePanel extends Panel
 	 *	@param		array			$attributes			Map of Attributes of Panel DIV
 	 *	@return		string
 	 */
+	#[\Override]
 	public static function create( string $id, $content, $header = NULL, $abstract = NULL, $footer = NULL, string $theme = "default", array $attributes = [] ): string
 	{
 		$classes	= $theme ? self::$classPanel." ".$theme : self::$classPanel;

@@ -46,6 +46,7 @@ class GoogleBaseBuilder extends Builder
 	/**	@var		string		$namespaceUri		URI of Google Base Namespace */
 	public static string $namespaceUri	= "http://base.google.com/ns/1.0";
 
+	#[\Override]
 	protected array $itemElements	= [
 		'title'						=> FALSE,
 		'description'				=> FALSE,

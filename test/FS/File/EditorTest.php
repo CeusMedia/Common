@@ -10,6 +10,7 @@ namespace CeusMedia\CommonTest\FS\File;
 
 use CeusMedia\Common\FS\File\Editor;
 use CeusMedia\CommonTest\BaseCase;
+use RuntimeException;
 
 /**
  *	TestUnit of FS_File_Editor.
@@ -70,10 +71,23 @@ class EditorTest extends BaseCase
 	 */
 	public function testSetGroup()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->editor->setGroup();
-		self::assertEquals( $assertion, $creation );
+		$group	= posix_getgrgid( (int) filegroup( $this->fileName ) );
+		self::assertIsArray( $group );
+
+		$this->editor->setGroup( $group['name'] );
+		clearstatcache();
+		self::assertEquals( $group['name'], $this->editor->getGroup() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setGroup'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetGroupException()
+	{
+		$this->expectException( RuntimeException::class );
+		$this->editor->setGroup( 'not_existing_group_'.uniqid() );
 	}
 
 	/**
@@ -83,10 +97,23 @@ class EditorTest extends BaseCase
 	 */
 	public function testSetOwner()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->editor->setOwner();
-		self::assertEquals( $assertion, $creation );
+		$user	= posix_getpwuid( (int) fileowner( $this->fileName ) );
+		self::assertIsArray( $user );
+
+		$this->editor->setOwner( $user['name'] );
+		clearstatcache();
+		self::assertEquals( $user['name'], $this->editor->getOwner() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'setOwner'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testSetOwnerException()
+	{
+		$this->expectException( RuntimeException::class );
+		$this->editor->setOwner( 'not_existing_user_'.uniqid() );
 	}
 
 	/**
@@ -96,10 +123,13 @@ class EditorTest extends BaseCase
 	 */
 	public function testSetPermissions()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= $this->editor->setPermissions();
-		self::assertEquals( $assertion, $creation );
+		self::assertTrue( $this->editor->setPermissions( 0600 ) );
+		clearstatcache();
+		self::assertEquals( '0600', $this->editor->getPermissions()->getAsOctal() );
+
+		self::assertTrue( $this->editor->setPermissions( 0644 ) );
+		clearstatcache();
+		self::assertEquals( '0644', $this->editor->getPermissions()->getAsOctal() );
 	}
 
 	/**

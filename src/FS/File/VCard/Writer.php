@@ -44,18 +44,14 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class Writer
 {
-	/**	@var		string		$fileName		File Name of VCard File */
-	protected string $fileName;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$fileName		File Name of VCard File.
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 	}
 
 	/**

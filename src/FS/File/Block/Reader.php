@@ -44,7 +44,6 @@ use CeusMedia\Common\FS\File\Reader as FileReader;
 class Reader
 {
 	protected array $blocks				= [];
-	protected string $fileName;
 	protected string $patternSection	= "@^\[([a-z][^\]]*)\]$@i";
 
 	/**
@@ -53,9 +52,8 @@ class Reader
 	 *	@param		string		$fileName		File Name of Block File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName	= $fileName;
 		$this->readBlocks();
 	}
 
@@ -119,10 +117,9 @@ class Reader
 		foreach( $lines as $line ){
 			$line	= trim( $line );
 			if( $line ){
-				if( preg_match( $this->patternSection, $line ) ){
-					$section 	= preg_replace( $this->patternSection, "\\1", $line );
-					if( !isset( $this->blocks[$section] ) )
-						$this->blocks[$section]	= [];
+				if( preg_match( $this->patternSection, $line, $matches ) ){
+					$section 	= $matches[1];
+					$this->blocks[$section] ??= [];
 					$open = TRUE;
 				}
 				else if( $open && $section ){

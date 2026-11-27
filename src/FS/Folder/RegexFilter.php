@@ -46,16 +46,6 @@ use RuntimeException;
  */
 class RegexFilter extends RegexIterator
 {
-	/**	@var		 bool		$showFiles			Flag: show Files */
-	protected bool $showFiles;
-
-	/**	@var		 bool		$showFolders		Flag: show Folders */
-	protected bool $showFolders;
-
-	/**	@var		 bool		$stripDotEntries	Flag: strip Folder with leading Dot */
-	protected bool $stripDotEntries;
-
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -66,13 +56,10 @@ class RegexFilter extends RegexIterator
 	 *	@param		bool		$stripDotEntries	Flag: strip Files and Folder with leading Dot
 	 *	@return		void
 	 */
-	public function __construct( string $path, string $pattern, bool $showFiles = TRUE, bool $showFolders = TRUE, bool $stripDotEntries = TRUE  )
+	public function __construct( string $path, string $pattern, protected bool $showFiles = TRUE, protected bool $showFolders = TRUE, protected bool $stripDotEntries = TRUE  )
 	{
 		if( !file_exists( $path ) )
 			throw new RuntimeException( 'Path "'.$path.'" is not existing.' );
-		$this->showFiles		= $showFiles;
-		$this->showFolders		= $showFolders;
-		$this->stripDotEntries	= $stripDotEntries;
 		parent::__construct(
 			new DirectoryIterator( $path ),
 			$pattern
@@ -84,6 +71,7 @@ class RegexFilter extends RegexIterator
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function accept(): bool
 	{
 		/** @var DirectoryIterator $innerIterator */

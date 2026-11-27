@@ -45,17 +45,14 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class Writer
 {
-	protected string $filePath;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$filePath		Path to JSON file
 	 *	@return		void
 	 */
-	public function __construct( string $filePath )
+	public function __construct( protected string $filePath )
 	{
-		$this->filePath	= $filePath;
 	}
 
 	/**

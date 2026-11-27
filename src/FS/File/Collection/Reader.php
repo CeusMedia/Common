@@ -44,9 +44,9 @@ use RuntimeException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Reader implements Countable
+class Reader implements Countable, \Stringable
 {
-	/**	@var		array		$list			List */
+	/**	@var		array<int,string>	$list			List */
 	protected array $list						= [];
 
 	/**	@var		string		$commentPattern	RegEx Pattern of Comments */
@@ -68,6 +68,7 @@ class Reader implements Countable
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return "{".implode( ", ", $this->list )."}";
@@ -102,6 +103,7 @@ class Reader implements Countable
 	 *	@access		public
 	 *	@return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->list );
@@ -123,7 +125,7 @@ class Reader implements Countable
 	 *	@access		public
 	 *	@static
 	 *	@param		string		$fileName		URI of list
-	 *	@return		array
+	 *	@return		list<string>
 	 */
 	public static function read( string $fileName ): array
 	{

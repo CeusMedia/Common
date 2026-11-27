@@ -15,8 +15,10 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\Net;
 
 use CeusMedia\Common\Net\CURL as NetCURL;
+use CeusMedia\Common\Net\HTTP\Header\Field as HeaderField;
 use CeusMedia\Common\Net\Reader as NetReader;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
 
 /**
  *	TestUnit of Net Reader.
@@ -26,11 +28,21 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class ReaderTest extends BaseCase
 {
-	protected $url;
-	protected $needle;
+	use BuiltInServerTrait;
 
-	/** @var NetReader  */
-	protected $reader;
+	protected string $needle	= '@hello@';
+
+	protected NetReader $reader;
+
+	public static function setUpBeforeClass(): void
+	{
+		self::startServer( __DIR__.'/assets/curlServer.php' );
+	}
+
+	public static function tearDownAfterClass(): void
+	{
+		self::stopServer();
+	}
 
 	/**
 	 *	Sets up Reader.
@@ -39,16 +51,21 @@ class ReaderTest extends BaseCase
 	 */
 	public function setUp(): void
 	{
-//		$this->url		= "https://www.example.com";
-//		$this->needle	= "@RFC\s+2606@i";
-
-		$this->url		= "https://ceusmedia.de/";
-		$this->needle	= "@ceus media@i";
-
 		if( !extension_loaded( 'curl' ) )
 			$this->markTestSkipped( 'Missing cURL support' );
-		$this->reader	= new NetReader( $this->url );
-		$this->reader->setUserAgent( "cmClasses:UnitTest/0.1" );
+		//  URL of local server, or a placeholder for tests without request
+		$this->reader	= new NetReader( '' !== self::$url ? self::$url : 'http://127.0.0.1/' );
+	}
+
+	/**
+	 *	Skips test, if local server is not running.
+	 *	@access		protected
+	 *	@return		void
+	 */
+	protected function requireServer(): void
+	{
+		if( '' === self::$url )
+			$this->markTestSkipped( 'Built-in web server could not be started' );
 	}
 
 	/**
@@ -69,6 +86,7 @@ class ReaderTest extends BaseCase
 	 */
 	public function testGetInfo()
 	{
+		$this->requireServer();
 		$response	= $this->reader->read();
 		$assertion	= "200";
 		$creation	= $this->reader->getInfo( NetCURL::INFO_HTTP_CODE );
@@ -96,6 +114,7 @@ class ReaderTest extends BaseCase
 	 */
 	public function testGetInfoException2()
 	{
+		$this->requireServer();
 		$this->reader->read();
 		$this->expectException( "InvalidArgumentException" );
 		var_dump( $this->reader->getInfo( "invalid_key" ) );
@@ -108,7 +127,7 @@ class ReaderTest extends BaseCase
 	 */
 	public function testGetUrl()
 	{
-		$assertion	= $this->url;
+		$assertion	= '' !== self::$url ? self::$url : 'http://127.0.0.1/';
 		$creation	= $this->reader->getUrl();
 		self::assertEquals( $assertion, $creation );
 	}
@@ -120,6 +139,7 @@ class ReaderTest extends BaseCase
 	 */
 	public function testRead()
 	{
+		$this->requireServer();
 		$response	= $this->reader->read();
 
 		$creation	= (bool) preg_match( $this->needle, $response );
@@ -145,10 +165,41 @@ class ReaderTest extends BaseCase
 	 */
 	public function testReadUrl()
 	{
-		$response	= NetReader::readUrl( $this->url );
+		$this->requireServer();
+		$response	= NetReader::readUrl( self::$url );
 
 		$creation	= (bool) preg_match( $this->needle, $response );
 		self::assertTrue( $creation );
+	}
+
+	public function testGetHeader(): void
+	{
+		$this->requireServer();
+		$reader	= new NetReader( self::$url.'headers' );
+		self::assertSame( 'hello', $reader->read() );
+		self::assertSame( 'first, second', $reader->getHeader( 'X-Test' ) );
+		self::assertSame( 'first, second', $reader->getHeader( 'x-TEST' ) );
+		self::assertSame( 'value: with colon', $reader->getHeader( 'X-Other' ) );
+		self::assertStringStartsWith( 'text/plain', $reader->getHeader( 'Content-Type' ) );
+	}
+
+	public function testGetHeaderWithoutKeyReturnsAllFields(): void
+	{
+		$this->requireServer();
+		$reader	= new NetReader( self::$url.'headers' );
+		$reader->read();
+		$fields	= $reader->getHeader();
+		self::assertContainsOnlyInstancesOf( HeaderField::class, $fields );
+		self::assertSame( $reader->getHeaders(), $fields );
+		self::assertContains( 'x-other', array_map( static fn( HeaderField $field ): string => strtolower( $field->getName() ), $fields ) );
+	}
+
+	public function testGetHeaderMissing_expectInvalidArgumentException(): void
+	{
+		$this->requireServer();
+		$this->reader->read();
+		$this->expectException( InvalidArgumentException::class );
+		$this->reader->getHeader( 'X-Missing' );
 	}
 
 	/**
@@ -277,7 +328,7 @@ class ReaderTest extends BaseCase
 	public function testDefaultUserAgent()
 	{
 		$property	= new \ReflectionProperty( NetReader::class, 'userAgent' );
-		self::assertSame( 'CeusMedia-Common/1.1 Net\\Reader', $property->getDefaultValue() );
+		self::assertSame( 'CeusMedia-Common/1.2 Net\\Reader', $property->getDefaultValue() );
 	}
 
 	/**

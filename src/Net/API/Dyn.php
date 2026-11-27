@@ -132,7 +132,7 @@ class Dyn
 	 *	@return		string		Update code string returned by Dyn service (e.g. good, nochg, badauth) or "noop"
 	 *	@throws		IoException
 	 */
-	public function update( string $username, string $password, string $host, string $ip ): string
+	public function update( string $username, #[\SensitiveParameter] string $password, string $host, string $ip ): string
 	{
 		if( $ip === $this->lastUpdatedIp )
 			return "noop";

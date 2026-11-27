@@ -100,7 +100,7 @@ class Parser
 		for( $i=0; $i<strlen( $string ); $i++ ){
 			$char = $string[$i];
 			if( !$state && $char == '{' ){
-				$state	= (boolean) ( $key = trim( $buffer ) );
+				$state	= (bool) ( $key = trim( $buffer ) );
 				$buffer	= '';
 			}
 			else if( $state && $char == '}' ){
@@ -108,7 +108,7 @@ class Parser
 				foreach( explode( ',', $key ) as $selector )
 					if( '' !== trim( $selector ) )
 						$sheet->addRule( new CssRule( trim( $selector ), $properties ) );
-				$state	= (boolean) ($buffer = '');
+				$state	= (bool) ($buffer = '');
 			}
 			else
 				$buffer	.= $char;

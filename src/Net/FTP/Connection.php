@@ -177,7 +177,7 @@ class Connection
 	public function getPath(): string
 	{
 		$this->checkConnection();
-		$path = @ftp_pwd( $this->resource );
+		$path = @ftp_pwd( $this->requireResource() );
 		return (string) $path;
 	}
 
@@ -192,13 +192,26 @@ class Connection
 	}
 
 	/**
+	 *	Returns FTP Connection Resource or throws exception if not connected (anymore).
+	 *	@access		public
+	 *	@return		FtpConnection
+	 *	@throws		RuntimeException	if connection is not established
+	 */
+	public function requireResource(): FtpConnection
+	{
+		if( NULL === $this->resource )
+			throw new RuntimeException( "No Connection to FTP Server established" );
+		return $this->resource;
+	}
+
+	/**
 	 *	Returns current set Timeout in Seconds.
 	 *	@access		public
 	 *	@return		integer
 	 */
 	public function getTimeout(): int
 	{
-		return (int) ftp_get_option( $this->resource, FTP_TIMEOUT_SEC );
+		return (int) ftp_get_option( $this->requireResource(), FTP_TIMEOUT_SEC );
 	}
 
 	/**
@@ -208,10 +221,10 @@ class Connection
 	 *	@param		string		$password		Password
 	 *	@return		boolean
 	 */
-	public function login( string $username, string $password ): bool
+	public function login( string $username, #[\SensitiveParameter] string $password ): bool
 	{
 		$this->checkConnection( TRUE, FALSE );
-		if( !@ftp_login( $this->resource, $username, $password ) )
+		if( !@ftp_login( $this->requireResource(), $username, $password ) )
 			return FALSE;
 		$this->auth	= TRUE;
 		return TRUE;
@@ -225,7 +238,7 @@ class Connection
 	 */
 	public function setPassiveMode( bool $boolean ): bool
 	{
-		return @ftp_pasv( $this->resource, $boolean );
+		return @ftp_pasv( $this->requireResource(), $boolean );
 	}
 
 	/**
@@ -237,7 +250,7 @@ class Connection
 	public function setPath( string $path ): bool
 	{
 		$this->checkConnection();
-		return @ftp_chdir( $this->resource, $path );
+		return @ftp_chdir( $this->requireResource(), $path );
 	}
 
 	/**

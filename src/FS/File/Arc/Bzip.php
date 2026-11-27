@@ -67,9 +67,10 @@ class Bzip extends FileEditor
 	 *	@return		string
 	 *	@throws		RuntimeException	if decompression failed
 	 */
+ 	#[\Override]
  	public function readString(): string
 	{
-		$content	= bzdecompress( parent::readString() ?? '' );
+		$content	= bzdecompress( parent::readString() );
 		if( !is_string( $content ) )
 			throw new RuntimeException( 'Decompressing bzip2 content failed' );
 		return $content;
@@ -86,6 +87,7 @@ class Bzip extends FileEditor
 	 *	@throws		IoException			if number of written bytes does not match content length
 	 *	@throws		RuntimeException	if compression failed
 	 */
+	#[\Override]
 	public function writeString( string $string, bool $strict = TRUE ): int|bool
 	{
 		$content	= bzcompress( $string );

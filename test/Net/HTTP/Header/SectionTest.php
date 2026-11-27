@@ -221,4 +221,26 @@ class SectionTest extends BaseCase
 		self::assertTrue( $this->section->hasField( 'eXpIrEs' ) );
 		self::assertFalse( $this->section->hasField( 'invalid' ) );
 	}
+
+	public function testCloneCopiesFields(): void
+	{
+		$section	= new Section();
+		$section->setFieldPair( 'X-Test', 'a' );
+		$clone		= clone $section;
+		$clone->setFieldPair( 'X-Test', 'b' );
+		$clone->getFieldsByName( 'X-Test', TRUE )?->setValue( 'c' );
+		self::assertSame( 'a', $section->getFieldsByName( 'X-Test', TRUE )?->getValue() );
+	}
+
+	public function testRemoveFieldKeepsListIndexed(): void
+	{
+		$section	= new Section();
+		$first		= new Field( 'X-Test', 'a' );
+		$section->addField( $first );
+		$section->addFieldPair( 'X-Test', 'b' );
+		$section->removeField( $first );
+		$fields		= $section->getFieldsByName( 'X-Test' );
+		self::assertSame( [0], array_keys( $fields ) );
+		self::assertSame( 'b', $fields[0]->getValue() );
+	}
 }

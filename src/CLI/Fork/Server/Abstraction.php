@@ -49,10 +49,10 @@ use Throwable;
  */
 abstract class Abstraction
 {
-	public const E_LISTEN_FAILED		= 'No sense in creating socket';
-	public const E_ACCEPT_FAILED		= 'Miscommunicating';
-	public const E_READ_FAILED			= 'Misread';
-	public const E_WRITE_FAILED			= 'Miswritten';
+	public const string E_LISTEN_FAILED		= 'No sense in creating socket';
+	public const string E_ACCEPT_FAILED		= 'Miscommunicating';
+	public const string E_READ_FAILED			= 'Misread';
+	public const string E_WRITE_FAILED			= 'Miswritten';
 
 	protected array $childrenMap		= [];
 	protected int $childrenMax			= 30;
@@ -305,8 +305,8 @@ abstract class Abstraction
 		declare( ticks = 1 );
 		$this->timeStarted	= time();
 
-		pcntl_signal( SIGTERM, [&$this, "handleSignal"] );
-		pcntl_signal( SIGHUP, [&$this, "handleSignal"] );
+		pcntl_signal( SIGTERM, $this->handleSignal(...) );
+		pcntl_signal( SIGHUP, $this->handleSignal(...) );
 		return $this;
 	}
 }

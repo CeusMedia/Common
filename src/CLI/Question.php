@@ -31,13 +31,13 @@ use RuntimeException;
  */
 class Question
 {
-	public const TYPE_UNKNOWN			= 0;
-	public const TYPE_BOOLEAN			= 1;
-	public const TYPE_INTEGER			= 2;
-	public const TYPE_NUMBER			= 3;
-	public const TYPE_STRING			= 4;
+	public const int TYPE_UNKNOWN			= 0;
+	public const int TYPE_BOOLEAN			= 1;
+	public const int TYPE_INTEGER			= 2;
+	public const int TYPE_NUMBER			= 3;
+	public const int TYPE_STRING			= 4;
 
-	public const TYPES			= [
+	public const array TYPES			= [
 		self::TYPE_UNKNOWN,
 		self::TYPE_BOOLEAN,
 		self::TYPE_INTEGER,
@@ -215,7 +215,7 @@ class Question
 		if( $this->type === self::TYPE_BOOLEAN ){
 			if( $this->strictOptions )
 				if( !is_null( $this->default ) )
-					if( !array_key_exists( $this->default, $this->options ) )
+					if( is_float( $this->default ) || !array_key_exists( $this->default, $this->options ) )
 						throw new RangeException( 'Default value is not within options' );
 			$options	= [];
 			foreach( $this->options as $key => $value )

@@ -44,14 +44,14 @@ use RangeException;
  */
 class Connectivity
 {
-	public const STATUS_UNKNOWN	= 0;
-	public const STATUS_OFFLINE	= 1;
-	public const STATUS_ONLINE		= 2;
+	public const int STATUS_UNKNOWN	= 0;
+	public const int STATUS_OFFLINE	= 1;
+	public const int STATUS_ONLINE		= 2;
 
-	public const METHOD_SOCKET		= 0;
-	public const METHOD_PING		= 1;
+	public const int METHOD_SOCKET		= 0;
+	public const int METHOD_PING		= 1;
 
-	public const METHODS			= [
+	public const array METHODS			= [
 		self::METHOD_SOCKET,
 		self::METHOD_PING,
 	];

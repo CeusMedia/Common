@@ -44,14 +44,18 @@ use RuntimeException;
  */
 class Lock
 {
-	protected string $fileName;
-	protected ?float $expiration		= 0;
-	protected ?float $sleep				= 0.1;
-	protected ?float $timeout			= 2;
+	public ?float $expiration		= 0 {
+		set => NULL === $value ? NULL : abs( $value );
+	}
+	public ?float $sleep				= 0.1 {
+		set => NULL === $value ? NULL : abs( $value );
+	}
+	public ?float $timeout			= 2 {
+		set => NULL === $value ? NULL : abs( $value );
+	}
 
-	public function __construct( string $fileName, ?float $expiration = 0, ?float $timeout = 2, ?float $sleep = 0.1 )
+	public function __construct( protected string $fileName, ?float $expiration = 0, ?float $timeout = 2, ?float $sleep = 0.1 )
 	{
-		$this->fileName		= $fileName;
 		if( !is_null( $expiration ) )
 			$this->setExpiration( $expiration );
 		if( !is_null( $timeout ) )
@@ -62,17 +66,17 @@ class Lock
 
 	public function getExpiration(): float
 	{
-		return $this->expiration;
+		return $this->expiration ?? 0.0;
 	}
 
 	public function getSleep(): float
 	{
-		return $this->sleep;
+		return $this->sleep ?? 0.0;
 	}
 
 	public function getTimeout(): float
 	{
-		return $this->timeout;
+		return $this->timeout ?? 0.0;
 	}
 
 	public function isLocked(): bool
@@ -113,19 +117,19 @@ class Lock
 
 	public function setExpiration( float $expiration = 0 ): self
 	{
-		$this->expiration	= abs( $expiration );
+		$this->expiration	= $expiration;
 		return $this;
 	}
 
 	public function setSleep( float $sleep = 0.1 ): self
 	{
-		$this->sleep	= abs( $sleep );
+		$this->sleep	= $sleep;
 		return $this;
 	}
 
 	public function setTimeout( float $timeout = 2 ): self
 	{
-		$this->timeout	= abs( $timeout );
+		$this->timeout	= $timeout;
 		return $this;
 	}
 }

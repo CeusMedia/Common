@@ -34,7 +34,10 @@ declare(strict_types=1);
 namespace CeusMedia\Common\XML\RSS;
 
 use CeusMedia\Common\XML\DOM\XPathQuery;
+use DOMElement;
+use DOMNode;
 use DOMNodeList;
+use RuntimeException;
 
 /**
  *	Parser for RSS 2 Feed using XPath.
@@ -103,28 +106,34 @@ class Parser
 
 		$document	= $xPath->getDocument();
 		$encoding	= $document->encoding;
-		$version	= $document->documentElement->getAttribute( 'version' );
+		$root		= $document->documentElement;
+		if( NULL === $root )
+			throw new RuntimeException( 'XML document has no root element' );
+		$version	= $root->getAttribute( 'version' );
 
 		foreach( self::$channelKeys as $channelKey ){
 			$nodes	= $xPath->query( "//rss/channel/".$channelKey."/text()" ) ?: new DOMNodeList();
 			$parts	= explode( "/", $channelKey );
 			if( isset( $parts[1] ) )
 				$channelKey	= $parts[0].ucfirst( $parts[1] );
-			$value	= $nodes->length ? $nodes->item( 0 )->nodeValue : NULL;
+			$value	= $nodes->length ? $nodes->item( 0 )?->nodeValue : NULL;
 			$channelData[$channelKey]	= $value;
 		}
 
 		$nodeList	= $xPath->query( "//rss/channel/item" ) ?: new DOMNodeList();
 		foreach( $nodeList as $item ){
+			if( !$item instanceof DOMNode )
+				continue;
 			$array	= [];
 			foreach( self::$itemKeys as $itemKey ){
 				$nodes	= $xPath->query( $itemKey."/text()", $item ) ?: new DOMNodeList();
-				$value	= $nodes->length ? $nodes->item( 0 )->nodeValue : NULL;
+				$value	= $nodes->length ? $nodes->item( 0 )?->nodeValue : NULL;
 				if( $itemKey == "source" || $itemKey == "guid" )
 				{
 					$nodes	= $xPath->query( $itemKey, $item ) ?: new DOMNodeList();
-					if( $nodes->length ){
-						foreach( $nodes->item( 0 )->attributes as $attributeName => $attribute )
+					$node	= $nodes->item( 0 );
+					if( $node instanceof DOMElement ){
+						foreach( $node->attributes as $attributeName => $attribute )
 							if( $attributeName == "url" )
 								$value	= $attribute->nodeValue;
 					}

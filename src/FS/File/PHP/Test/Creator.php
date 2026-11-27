@@ -130,6 +130,8 @@ class Creator
 		$template	= str_replace( '{date}', date( 'd.m.Y' ), $template );
 		$template	= "<?php".PHP_EOL.$template.PHP_EOL."?>";
 
+		if( NULL === $this->targetFile )
+			throw new RuntimeException( 'No target file set' );
 		FolderEditor::createFolder( dirname( $this->targetFile ) );
 		file_put_contents( $this->targetFile, $template );
 	}
@@ -151,7 +153,7 @@ class Creator
 			if( $lastMethod ){
 				$pattern	= '@.*function '.$lastMethod.'(.*)function '.$methodName.'.*@si';
 				$content	= (string) file_get_contents( $this->classFile );
-				$content	= preg_replace( $pattern, '\\1', $content );
+				$content	= $this->replaceByRegex( $pattern, '\\1', $content );
 				$exceptions	= $this->buildExceptionTestMethod( $lastMethod, $content );
 				foreach( $exceptions as $exception )
 					$methods[]	= $exception;
@@ -161,7 +163,7 @@ class Creator
 			if( $methodName == array_pop( $methodNames ) ){
 				$pattern	= '@.*function '.$methodName.'(.*)$@si';
 				$content	= (string) file_get_contents( $this->classFile );
-				$content	= preg_replace( $pattern, '\\1', $content );
+				$content	= $this->replaceByRegex( $pattern, '\\1', $content );
 				$exceptions	= $this->buildExceptionTestMethod( $methodName, $content );
 				foreach( $exceptions as $exception )
 					$methods[]	= $exception;
@@ -198,9 +200,18 @@ class Creator
 		if( file_exists( $this->targetFile ) && !$force )
 			throw new RuntimeException( 'Test Class for Class "'.$this->className.'" is already existing.' );
 
-		$parser	= new RegularParser();
-		$data	= $parser->parseFile( $this->classFile, '' );
-		$this->data	= $data['class'];
+		$parser		= new RegularParser();
+		$classes	= $parser->parseFile( $this->classFile, '' )->getClasses();
+		$class		= array_first( $classes );
+		if( NULL === $class )
+			throw new RuntimeException( 'No class found in file "'.$this->classFile.'"' );
+		$methods	= [];
+		foreach( $class->getMethods() as $methodName => $method )
+			$methods[$methodName]	= ['access' => $method->getAccess()];
+		$this->data	= [
+			'package'	=> $class->getPackage(),
+			'methods'	=> $methods,
+		];
 
 #		$parser				= new ClassParser( $this->classFile );
 #		$this->data			= $parser->getClassData();
@@ -227,7 +238,7 @@ class Creator
 				$counter++;
 				$className	= $entry->getPathname();
 				$className	= substr( $className, strlen( $fullPath ) );
-				$className	= preg_replace( '@\.php$@i', '', $className );
+				$className	= $this->replaceByRegex( '@\.php$@i', '', $className );
 				$className	= str_replace( '/', '_', $className );
 				$creator	= new Creator();
 				$creator->createForFile( $path.'_'.$className, $force );
@@ -258,12 +269,12 @@ class Creator
 	protected function getExceptionsFromMethodContent( string $content ): array
 	{
 		$exceptions	= [];
-		$content	= preg_replace( '@/\*(.*)\*/@si', '', $content );
+		$content	= $this->replaceByRegex( '@/\*(.*)\*/@si', '', $content );
 		$lines		= explode( "\n", $content );
 		foreach( $lines as $line ){
 			$matches	= [];
 			$match		= preg_match( '@throw new (\w+)Exception@', $line, $matches );
-			if( 0 !== $match )
+			if( 1 === $match )
 				$exceptions[]	= $matches[1].'Exception';
 		}
 		return $exceptions;
@@ -340,5 +351,22 @@ class Creator
 	{
 		$this->pathTemplates	= $pathTemplates;
 		return $this;
+	}
+
+	/**
+	 *	Applies regular expression replacement and returns result.
+	 *	@access		protected
+	 *	@param		string		$pattern		Regular expression
+	 *	@param		string		$replacement	Replacement
+	 *	@param		string		$subject		String to apply replacement on
+	 *	@return		string
+	 *	@throws		RuntimeException	if regular expression replacement failed
+	 */
+	protected function replaceByRegex( string $pattern, string $replacement, string $subject ): string
+	{
+		$result	= preg_replace( $pattern, $replacement, $subject );
+		if( NULL === $result )
+			throw new RuntimeException( 'Regular expression replacement failed: '.preg_last_error_msg() );
+		return $result;
 	}
 }

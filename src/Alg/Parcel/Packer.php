@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Alg\Parcel;
 
+use InvalidArgumentException;
 use OutOfRangeException;
 
 /**
@@ -46,17 +47,11 @@ class Packer
 	/**	@var		Factory		$factory			Packet Factory */
 	protected Factory $factory;
 
-	/**	@var		array		$articles			Array if possible Articles */
-	protected array$articles	= [];
-
 	/**	@var		array		$packets			Array of Packet Types and their Prices */
 	protected array $packets	= [];
 
 	/**	@var		array		$packetList			Array of Packets need to pack Articles */
 	protected array $packetList	= [];
-
-	/**	@var		array		$volumes		Array of Packets and the Volumes the Articles would need */
-	protected array $volumes;
 
 	/**
 	 *	Constructor.
@@ -66,13 +61,11 @@ class Packer
 	 *	@param		array		$volumes			Volumes of all Articles in all Packages
 	 *	@return		void
 	 */
-	public function __construct( array $packets = [], array $articles = [], array $volumes = [] )
+	public function __construct( array $packets = [], protected array $articles = [], protected array $volumes = [] )
 	{
 		asort( $packets );
 		$this->packets		= $packets;
-		$this->articles		= $articles;
-		$this->volumes		= $volumes;
-		$this->factory		= new Factory( array_keys( $packets ), $articles, $volumes );
+		$this->factory		= new Factory( array_keys( $packets ), $this->articles, $this->volumes );
 	}
 
 	/**
@@ -80,6 +73,8 @@ class Packer
 	 *	@access		public
 	 *	@param		array		$articleList		Array of Articles and their Quantities.
 	 *	@return		array
+	 *	@throws		InvalidArgumentException	if Article List contains Articles without defined Volume
+	 *	@throws		OutOfRangeException			if an Article does not fit into any Packet
 	 */
 	public function calculatePackage( array $articleList ): array
 	{
@@ -97,10 +92,13 @@ class Packer
 			//  --  ADD FIRST PACKET  --  //
 			//  get Largest Article in List
 			$largestArticle	= $this->getLargestArticle( $articleList );
+			if( NULL === $largestArticle )
+				throw new InvalidArgumentException( 'No volume defined for article(s): '.implode( ', ', array_keys( $articleList ) ) );
 			//  no Packets yet in Packet List
 			if( !count( $this->packetList ) ){
 				//  get smallest Packet Type for Article
-				$packetName	= $this->getNameOfSmallestPacketForArticle( $largestArticle );
+				$packetName	= $this->getNameOfSmallestPacketForArticle( $largestArticle )
+					?? throw new OutOfRangeException( 'Article "'.$largestArticle.'" does not fit into any Packet.' );
 				//  put Article in new Packet
 				$packet		= $this->factory->produce( $packetName, [$largestArticle => 1] );
 				//  add Packet to Packet List
@@ -143,6 +141,8 @@ class Packer
 				//  there is a larger Packet Type
 				while( $this->hasLargerPacket( $packet->getName() ) ){
 					$largerPacketName	= $this->getNameOfLargerPacket( $packet->getName() );
+					if( NULL === $largerPacketName )
+						break;
 					//  get larger Packet
 					$articles			= $packet->getArticles();
 					//  produce new Packet and add Articles from old Packet
@@ -159,11 +159,13 @@ class Packer
 						//  break Packet Loop
 						break;
 					}
+					//  try next larger Packet
+					$packet	= $largerPacket;
 				}
 				//  Article has been put into a Packet
 				if( $found )
 					//  break Packet Loop
-					continue;
+					break;
 			}
 			//  Article has been put into a Packet
 			if( $found )
@@ -172,7 +174,8 @@ class Packer
 
 			//  --  ADD NEW PACKET  --  //
 			//  get smallest Packet Type for Article
-			$packetName	= $this->getNameOfSmallestPacketForArticle( $largestArticle );
+			$packetName	= $this->getNameOfSmallestPacketForArticle( $largestArticle )
+				?? throw new OutOfRangeException( 'Article "'.$largestArticle.'" does not fit into any Packet.' );
 			//  produce new Packet and put Article in
 			$packet		= $this->factory->produce( $packetName, [$largestArticle => 1] );
 				//  add Packet to Packet List
@@ -222,12 +225,10 @@ class Packer
 		$articleVolumes		= $this->volumes[$largestPacketName];
 		asort( $articleVolumes );
 		$articleKeys	= array_keys( $articleVolumes );
-		do{
-			$articleName	= array_pop( $articleKeys );
+		while( NULL !== ( $articleName = array_pop( $articleKeys ) ) ){
 			if( array_key_exists( $articleName, $articleList ) )
 				return (string) $articleName;
 		}
-		while( $articleKeys );
 		return NULL;
 	}
 

@@ -71,7 +71,7 @@ class Reader
 	 */
 	public function getRules(): array
 	{
-		if( !$this->fileName )
+		if( !$this->fileName || NULL === $this->sheet )
 			throw new RuntimeException( 'No CSS file set yet' );
 		return Converter::convertSheetToArray( $this->sheet );
 	}
@@ -84,7 +84,7 @@ class Reader
 	 */
 	public function getSheet(): CssSheet
 	{
-		if( !$this->fileName )
+		if( !$this->fileName || NULL === $this->sheet )
 			throw new RuntimeException( 'No CSS file set yet' );
 		return $this->sheet;
 	}

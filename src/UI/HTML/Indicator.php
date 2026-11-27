@@ -285,6 +285,7 @@ class Indicator extends OptionObject
 	 *	@param		mixed		$value		Flag: switch Option
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function setOption( string $key, mixed $value ): bool
 	{
 		if( !array_key_exists( $key, $this->defaultOptions ) )

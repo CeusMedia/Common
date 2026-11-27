@@ -35,6 +35,7 @@ namespace CeusMedia\Common\ADT;
 use ArrayObject;
 use InvalidArgumentException;
 use OutOfBoundsException;
+use RuntimeException;
 
 /**
  *	String Class wrapping most of the PHP functions in a usable way.
@@ -45,21 +46,19 @@ use OutOfBoundsException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class String_
+class String_ implements \Stringable
 {
-	protected string $string;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
 	 *	@param		string		$string			Initial string
 	 *	@return		void
 	 */
-	public function __construct( string $string = '' )
+	public function __construct( protected string $string = '' )
 	{
-		$this->string	= $string;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 #		return $this->render();
@@ -255,7 +254,8 @@ class String_
 		$string	= $this->string;
 		foreach( $characters as $character ){
 			$pattern	= '/'.preg_quote( (string) $character, '/' ).'+/s';
-			$string		= preg_replace( $pattern, $hyphen, $string );
+			$string		= preg_replace( $pattern, $hyphen, $string )
+				?? throw new RuntimeException( 'Hyphenation failed: '.preg_last_error_msg() );
 		}
 		return $string;
 	}

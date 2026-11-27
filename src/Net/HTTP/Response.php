@@ -45,11 +45,26 @@ use CeusMedia\Common\Net\HTTP\Response\Sender as ResponseSender;
  */
 class Response
 {
-	public HeaderSection $headers;
+	public protected(set) HeaderSection $headers;
 
-	protected ?string $body			= NULL;
+	/**	@var		string|NULL		$body		Response body, setting it updates header Content-Length */
+	public ?string $body			= NULL {
+		set {
+			$this->body	= $value;
+			if( NULL !== $value )
+				$this->headers->setFieldPair( 'Content-Length', $this->getBodyLength() );
+		}
+	}
 	protected string $protocol		= 'HTTP';
-	protected string $status		= '200 OK';
+	/**	@var		string			$status		Status code and message; a status code alone is extended by its message */
+	public string $status		= '200 OK' {
+		set( int|string $value ){
+			//  only status code given: extend status code by status message
+			if( is_int( $value ) || !preg_match( "/[a-z]/i", $value ) )
+				$value	= ( (int) $value ).' '.Status::getText( (int) $value );
+			$this->status	= $value;
+		}
+	}
 	protected string $version		= '1.0';
 	protected ?Request $request		= NULL;
 
@@ -68,6 +83,16 @@ class Response
 		if( !empty( $version ) )
 			$this->setVersion( $version );
 		$this->body		= NULL;
+	}
+
+	/**
+	 *	Clones header section, so changes on a cloned response do not affect the original.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function __clone()
+	{
+		$this->headers	= clone $this->headers;
 	}
 
 	/**
@@ -124,6 +149,7 @@ class Response
 	 *	@param		string		$key			Header name
 	 *	@param		bool|NULL	$first			Flag: return first header only
 	 *	@return		array|HeaderField		List of header fields or only one header field if requested so
+	 *	@phpstan-return	($first is true ? HeaderField : array<HeaderField>)
 	 */
 	public function getHeader( string $key, ?bool $first = NULL ): array|HeaderField
 	{
@@ -224,7 +250,6 @@ class Response
 	public function setBody( string $body ): static
 	{
 		$this->body		= $body;
-		$this->headers->setFieldPair( 'Content-Length', $this->getBodyLength() );
 		return $this;
 	}
 
@@ -280,11 +305,7 @@ class Response
 	{
 		//  strict mode: always resolve status message
 		$status	= $strict ? (int) $status : $status;
-		//  only status code given
-		if( is_int( $status ) || !preg_match( "/[a-z]/i", $status ) )
-			//  extend status code by status message
-			$status	= ( (int) $status ).' '.Status::getText( (int) $status );
-		//  store status code and message
+		//  store status, extended by status message if needed (see property hook)
 		$this->status	= $status;
 		return $this;
 	}

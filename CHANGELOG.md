@@ -9,6 +9,99 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-27
+
+### Changed
+- `Net\AtomTime`: new `setServer()` to choose the NTP server, port and timeout. A missing response throws an `IO` exception after the timeout (5 seconds by default) – it waited for `default_socket_timeout` before; connection errors throw without PHP warnings.
+- Tests: no test depends on external hosts anymore – HTTP clients and URL readers are tested against PHP's built-in web server (`Net\Reader`, `XML\RSS\Reader`, `XML\ElementReader`, `XML\DOM\XPathQuery`), `Net\AtomTime` against a local NTP server.
+- Deprecated methods are marked with `#[\Deprecated]`, so PHP reports their usage as `E_USER_DEPRECATED`: `Loader::registerNew()`, `Loader::registerAutoloader()`, `Loader::unregisterAutoloader()`, `CLI\ArgumentParser::parseArguments()`.
+- `CLI\Application` parses the call by `CLI\ArgumentParser::parseFromCurrentCall()` instead of the deprecated `parseArguments()`. Parameters with numeric names (like `5=x`) are parameters now, not commands.
+- Uses `array_first()` and `array_last()` of PHP 8.5 instead of `reset()` and `end()`.
+- `Net\Reader::getHeader( $name )` returns the value of the header field as string (case-insensitive name, repeated fields joined by comma); it found no header before. Without name, it returns the list of header fields like `getHeaders()`.
+- `Net\HTTP\Reader::getResponseHeader()` works for `post()` as well.
+- Tests: the built-in web server for HTTP client tests is started by `BuiltInServerTrait`.
+- Development: PHPStan level 8 (was 6), without baseline. Using objects before they are ready (no FTP connection, no image resource, no file or feed loaded, closed cURL session, no response set, …) throws a `RuntimeException`, `LogicException` or `InvalidArgumentException` with a clear message instead of a `TypeError`. Failing regular expressions throw a `RuntimeException` instead of passing `NULL` on (`Alg\Text\Filter`, `TermExtractor`, `DurationPhraser`, `ADT\String_::hyphenate()`, `XML\DOM\Formater`, `FS\File\CSS\Relocator`, …).
+- `FS\File`: the permission mode for new files defaults to `NULL` (umask) instead of `0777` and is applied. `FS\File\Writer`, `Editor` and `INI` apply their default `0640`.
+- `FS\File\Reader::load()` and `readString()` return `string` (was `?string`); they threw on failure already.
+- `ADT\URL` getters return `''` for unset parts; `create()` without URL throws an `InvalidArgumentException`.
+- `ADT\Graph\DirectedWeighted::getEdge()` returns `?Edge` like its parent.
+- `Net\CURL::setOption()` throws an `InvalidArgumentException` for unknown option names or numbers and if `curl_setopt()` fails.
+- `XML\Atom\Parser`: channel title and subtitle and entry content are text constructs; `xml:lang` and `xml:base` of text constructs are read. Entries have a key `lang` (by `xml:lang` or inherited from the feed). The `source` of an entry has the structure of channel data, also if the entry has no source element (was: structure of an entry).
+- `FS\File\PdfToImage::setOutputFormat()` can be called before `load()`.
+- Tests: all incomplete test stubs are implemented (130), e.g. for `ADT\URL`, `XML\Atom\Reader`, `Net\CURL`, `Alg\Parcel\Packer`, file permissions and iCal.
+- Continuous integration with GitHub Actions (`.github/workflows/ci.yml`): syntax check, PHPStan, Rector dry run, PHPUnit on PHP 8.5 with all extensions, strict documentation build.
+- `composer dev:install` and `dev:update` use `COMPOSER_ROOT_VERSION=1.1.x-dev` again, as the development dependencies still require `ceus-media/common 1.1.*`.
+- Require PHP ^8.5 (was ^8.3).
+- Development: PHPStan analyses for PHP 8.5.
+- Failures of PHP functions returning `false` (`stat()`, `file()`, `preg_split()`, `imagecreatefrom*()`, `imagecolorallocate()`, `parse_ini_file()`, …) throw a `RuntimeException` instead of leading to a `TypeError` later. Invalid arguments which caused a `ValueError` inside PHP functions throw an `InvalidArgumentException`, e.g. image sizes below 1 or color values out of range in `UI\Image`, `UI\Image\Creator`, `UI\Image\Drawer` and `UI\Image\ThumbnailCreator`, empty delimiters in `Net\HTTP\Request\QueryParser`, `FS\File\ICal\Parser`, `CLI\ArgumentParser` and `CLI\RequestReceiver`, lengths below 1 in `CLI\Prompt` and `CLI\Shell`.
+- `CLI\Downloader::readBody()` and `readHeader()` take a `CurlHandle`. `downloadUrl()` throws a `RuntimeException` and `Net\HTTP\CrossDomainProxy::requestUrl()` an `InvalidArgumentException` for an empty URL.
+- `XML\Element::addAttribute()` and `addChild()` with a namespace prefix throw a `RuntimeException` if the document namespaces cannot be read. Before, `addAttribute()` silently treated the failure as "no namespaces".
+- `UI\Image::getColor()` returns `int` (was `bool|int`) and throws a `RuntimeException` if the color can not be allocated.
+- Code modernised with the Rector sets up to PHP 8.1: constructor property promotion, `match`, `??=`, `str_starts_with()` and siblings, first-class callables, `Stringable` for all classes with `__toString()`. Properties set by promoted constructors have no default value anymore; subclasses overriding the constructor must call `parent::__construct()`.
+- All class constants are typed (`int`, `string`, `array`). Subclasses redeclaring a constant of this library must declare a compatible type.
+- All overriding methods and properties carry the `#[\Override]` attribute.
+- Development: PHPStan reports methods and properties missing the `#[\Override]` attribute (`checkMissingOverrideMethodAttribute`).
+- `Net\Site\Crawler::resolveUrl()` resolves links like browsers do (WHATWG URL standard, native URI extension): host and scheme are lowercased, default ports removed, spaces and non-ASCII characters percent-encoded.
+- `Net\CURL::setUrl()` reads the port using the native URI extension (RFC 3986).
+- Property hooks: validating setters are backed by public properties with `set` hooks, so the validation also applies to direct assignment; getters and setters remain. Affected: `FS\File\Lock` (`timeout`, `sleep`, `expiration`), `FS\File\CSV\Iterator` (`delimiter`, `enclosure`), `FS\AbstractNode::$pathName`, `Net\Reader::$url`, `Net\HTTP\Header\Field::$name`, `Net\HTTP\Response` (`status`, `body`), `UI\Image` (`quality`, `type`), `UI\Image\Graphviz\Graph` (`type`, `id`), `CLI\Command\BackgroundProcess::$command`. `Alg\Randomizer` (`strength`, `maxTurns`) and `UI\Image\Captcha::$quality` validate respectively clamp assigned values.
+- Asymmetric visibility: public properties holding results or internal state can only be written by the class and its subclasses (`public protected(set)`): `FS\File\CSS\Combiner::$statistics`, `FS\File\CSS\Compressor::$statistics`, `FS\File\PHP\Lister` (`skippedFiles`, `skippedFolders`), `FS\Folder\MethodVisibilityCheck` (`count`, `found`, `list`), `CLI\Downloader::$redirected`, `Alg\HtmlParser::$errors`, `XML\Atom\Parser` (`channelData`, `entries`, `language`), `XML\DOM\XPathQuery` (`document`, `xPath`), `Net\HTTP\Request::$headers`, `Net\HTTP\Response::$headers`.
+- `#[\NoDiscard]` on methods returning a modified copy instead of changing the object: `ADT\Bitmask::with()`, `ADT\Bitmask::without()`, `ADT\Collection::mapToCopy()`, `Net\HTTP\Response\Compressor::compressResponse()`. Ignoring their result raises a warning.
+- `ADT\Bitmask::with()` and `without()` use `clone()` with property changes.
+- Code modernised with the Rector sets up to PHP 8.5: `array_any()` and `array_all()` instead of loops, `new` without parentheses for method calls.
+- `Alg\HtmlParser` uses the HTML5 parser (`Dom\HTMLDocument`) and returns objects of the new DOM API: `getDocument()` returns `Dom\HTMLDocument`, the tag getters return `Dom\Element` objects, `getAttributesFromElement()` takes a `Dom\Element`. XPath queries need the prefix `html:` for HTML elements (`//html:a`). New method `getTagsBySelector()` for CSS selectors. `$errors` holds the parse errors. `getTags()` throws an `InvalidArgumentException` for invalid tag names, attribute keys or operators.
+- `Net\Site\Crawler` uses the HTML5 parser (`Dom\HTMLDocument`); the protected methods `getDocument()`, `getBaseUrl()` and `getLinksFromDocument()` take and return `Dom\HTMLDocument`. The character set of the HTTP header `Content-Type` takes precedence over meta tags.
+- `Alg\Obj\MethodFactory` refuses to call protected and private methods unless `$allowProtected` is set (since PHP 8.1 they were called regardless of the flag); a `BadMethodCallException` is thrown.
+
+### Removed
+- `FS\File\CSS\Relocator::$className`: no longer needed. The URI callbacks call `rewriteRelative()`, `removeDots()` and `_realpath()` via `static::`, so overriding them in a subclass takes effect.
+- `Net\XMPP\XMPPHP\BOSH`: the class could not be used (no constructor, XML handlers pointing to missing methods).
+
+### Security
+- Passwords, API keys and credentials are marked with `#[\SensitiveParameter]`, so they are hidden in stack traces, logs and error trackers: `ADT\URL` (`setAuth()`, `setHost()`, `setPassword()`), `Alg\Crypt\PasswordStrength`, `Net\API\DDNSS`, `Net\API\Dyn`, `Net\API\Google\Request`, `Net\API\Gravatar`, `Net\FTP\Client`, `Net\FTP\Connection::login()`, `Net\HTTP\CrossDomainProxy`, `Net\HTTP\Reader` and `Net\Reader` (`setBasicAuth()`, `setProxy()`), `Net\SVN\Client::authenticate()`, `Net\XMPP\MessageSender::connect()` and `Net\XMPP\XMPPHP\XMPP`.
+
+### Fixed
+- `XML\DOM\PEAR\PackageReader::getPackageDataFromXmlFile()` returned an always empty key `release`, and the key `releases` only if the package has releases. Now `releases` is always set and `release` is removed.
+- `Net\HTTP\Reader::get()` returned responses without headers and always with status `200 OK`.
+- `Net\HTTP\Reader` and `Net\CURL`: binary response bodies were damaged, since header and body were split by characters instead of bytes.
+- `Net\CURL` had no `__clone()`, so clones shared the cURL session: options of one request of `Net\HTTP\Reader` stayed set for later requests (a `get()` after a `post()` was sent as POST).
+- `Net\HTTP\Reader::post()` prefixed values starting with `@` by a backslash.
+- `XML\Atom\Reader::getEntries( $language )` ignored the language; it filters entries by language now (`en` matches `en` and `en-US`).
+- `Net\XMPP\XMPPHP\XMLStream` did not call any handler since PHP 7: `$obj->$handler[1]()` is evaluated as `($obj->$handler)[1]()`. Namespace, ID, XPath and event handlers work again, so `XMPP` receives messages, presences, roster and authentication results. Also fixed: XPath handlers were disabled by an overwritten variable, paths like `iq/{jabber:iq:roster}query` lost their first step, wildcard `*` did not work for child elements, and the second stanza of a stream failed because the stream element lost its key.
+- `ADT\URL::setPath()` left a double slash for nested `../` (`/a/b/../c` → `/a//c`) and rejected `/a/b/c/../../d`.
+- `FS\File::create()` and `FS\File\Writer` ignored the permission mode for new files.
+- `FS\File\Unicoder::convertToUnicode()` ignored its `$force` flag.
+- `Alg\Parcel\Packer::calculatePackage()` looped endlessly if the next larger packet was still too small, and could add an article to two packets.
+- `XML\Atom\Reader::getEntryContent()` and `getChannelSubtitle()` (for feeds without subtitle) threw a `TypeError`; `xml:lang` of text constructs was ignored.
+- `XML\DOM\Parser::parse()` took a DOCTYPE or processing instruction as root node; `XML\DOM\Storage` wrote empty keys for nodes without `name` attribute.
+- `UI\DevOutput::showDOM()` ignored the output channel of the instance.
+- `FS\File\CSS\Editor::remove()` without key threw a `TypeError` instead of removing the rule; `FS\File\INI\Editor::setProperty()` without section in section mode threw a `TypeError`.
+- `CLI\Downloader` wrote its temporary file next to the temp directory (e.g. `/tmpfile.zip.part` instead of `/tmp/file.zip.part`).
+- `Net\HTTP\Request\QueryParser::toArray()` keeps a pair consisting only of `0` (e.g. `a=1&0`). Before, it was skipped like an empty pair.
+- `UI\SVG\Chart` rendered graphs and legend twice; `UI\SVG\BarAcross` and `UI\SVG\PieGraph` got a dynamic property `options` (deprecated).
+- `Alg\Crypt\Caesar` produced non-letters for keys outside -26..26, e.g. `encrypt( 'z', 27 )` returned `{`.
+- `Net\HTTP\Header\Section::removeField()` left gaps in the field list, so `Net\HTTP\Response::getHeader( $key, TRUE )` failed with a `TypeError`.
+- `Net\HTTP\Request\QueryParser::toArray()` used the separator between key and value unescaped in regular expressions: separators like `.`, `|`, `(` or `^` split pairs wrongly or not at all, `@` made every query invalid.
+- `Net\HTTP\Request\QueryParser::toArray()` failed on a key used as scalar and array (`a=1&a[]=2`); the later value wins, like `parse_str()`.
+- `Net\CURL` warned about header lines without colon; they are skipped.
+- `Net\XMPP\XMPPHP\XMLStream` calculated the remaining time as float (deprecated implicit conversion) and failed with timeout `NULL`.
+- `FS\File\PHP\Test\Creator::createForFile()` always failed with an `Error`.
+- `FS\File\INI\Reader` stored disabled properties of files with sections twice.
+- `FS\File\Configuration\Reader` raised a warning for files without extension.
+- `XML\DOM\PEAR\PackageReader` could overwrite collected lists by elements of the same name.
+- `Alg\HtmlParser` and `Net\Site\Crawler` read HTML without meta charset as ISO-8859-1, which garbled UTF-8 content (`Über` became `Ãber`).
+- `Alg\HtmlParser::getTagById()` and `hasTagById()` inserted the ID into an XPath query unescaped; `getTags()` escaped quotes in attribute values wrongly.
+- `Alg\HtmlParser::getKeywords()` threw an exception with the message of the favicon getter.
+- `Alg\JS\Minifier` called `ord()` with empty strings at the end of the input, which is deprecated in PHP 8.5.
+- `ADT\URL::getAbsoluteTo()` changed the given reference URL (shallow clone); URL objects clone their parts now.
+- `Net\HTTP\Response\Compressor::compressResponse()` added the encoding headers to the original response too, which then announced a compression its body did not have (shallow clone); responses and header sections clone their header fields now.
+- `Alg\Randomizer::get()` applies the strength set by `configure()` or `$strength` if no strength is given; it was ignored before.
+- `Alg\Randomizer` uses a cryptographically secure engine (`Random\Randomizer`); `array_rand()` and `shuffle()` (Mt19937) were used before, which are not suitable for passwords.
+- `Alg\Randomizer` splits the sign pool into characters instead of bytes; multibyte signs like `§` produced invalid UTF-8 before. The length check of the unique mode counts characters as well.
+- `Alg\Crypt\PasswordStrength::getScore()` measures the length in characters instead of bytes; multibyte characters raised the score.
+- `UI\Image\Captcha` randomizes angles and offsets using `Random\Randomizer` (was `rand()`).
+- `Net\FTP\Writer::copyFile()` and `UI\Image\Histogram::getData()` create temporary files with `tempnam()` in the system temp folder instead of predictable names using `uniqid()` (the FTP writer used the current working directory).
+- Removed usage of functions and syntax deprecated in PHP 8.4 and 8.5: non-canonical casts (`(boolean)`, `(double)`), backtick operator (`CLI\Dimensions`), `xml_set_object()`, `xml_parser_free()`, `curl_close()`, `finfo_close()`, `imagedestroy()`, `ReflectionMethod::setAccessible()`, `str_getcsv()` without escape argument.
+
 ## [1.1.1] - 2026-11-12
 
 ### Changed
@@ -739,7 +832,8 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 - Google Maps geocoder checks query limit.
 - Updated code doc (`@package`, `@category`, `@link`, `@copyright`).
 
-[Unreleased]: https://github.com/CeusMedia/Common/compare/1.1.1...HEAD
+[Unreleased]: https://github.com/CeusMedia/Common/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/CeusMedia/Common/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/CeusMedia/Common/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/CeusMedia/Common/compare/1.0.1...1.1.0
 [1.0.1]: https://github.com/CeusMedia/Common/compare/1.0.0...1.0.1

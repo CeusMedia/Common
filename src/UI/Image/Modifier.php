@@ -87,12 +87,15 @@ abstract class Modifier
 	{
 		if( !$this->sourceUri )
 			throw new RuntimeException( 'No source image URI set' );
-		$this->source = match( $this->sourceInfo[2] ){
+		$source = match( $this->sourceInfo[2] ){
 			IMAGETYPE_GIF	=> imagecreatefromgif($this->sourceUri),
 			IMAGETYPE_JPEG	=> imagecreatefromjpeg($this->sourceUri),
 			IMAGETYPE_PNG	=> imagecreatefrompng($this->sourceUri),
 			default			=> throw new Exception('Image type "' . $this->sourceInfo['mime'] . '" is no supported'),
 		};
+		if( FALSE === $source )
+			throw new RuntimeException( 'Source image "'.$this->sourceUri.'" could not be loaded' );
+		$this->source = $source;
 	}
 
 	/**

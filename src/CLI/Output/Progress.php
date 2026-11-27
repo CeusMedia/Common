@@ -51,12 +51,12 @@ use RuntimeException;
  */
 class Progress
 {
-	protected const STATUS_NONE		= 0;
-	protected const STATUS_READY	= 1;
-	protected const STATUS_STARTED	= 2;
-	protected const STATUS_FINISHED	= 3;
+	protected const int STATUS_NONE		= 0;
+	protected const int STATUS_READY	= 1;
+	protected const int STATUS_STARTED	= 2;
+	protected const int STATUS_FINISHED	= 3;
 
-	protected const STATUSES		= [
+	protected const array STATUSES		= [
 		self::STATUS_NONE,
 		self::STATUS_READY,
 		self::STATUS_STARTED,

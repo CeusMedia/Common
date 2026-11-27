@@ -35,6 +35,7 @@ namespace CeusMedia\Common\XML\DOM;
 use CeusMedia\Common\ADT\OptionObject;
 use DOMException;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Storage with unlimited depth to store pairs of data in XML Files.
@@ -47,9 +48,6 @@ use InvalidArgumentException;
  */
 class Storage extends OptionObject
 {
-	/**	@var	string			$fileName		URI of XML File */
-	protected string $fileName;
-
 	/**	@var	array			$storage		Array for Storage Operations */
 	protected array $storage	= [];
 
@@ -60,13 +58,12 @@ class Storage extends OptionObject
 	 *	@return 	void
 	 *	@throws		DOMException
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
 		parent::__construct();
 		$this->setOption( 'tag_root',	"storage" );
 		$this->setOption( 'tag_level',	"rack" );
 		$this->setOption( 'tag_pair',	"value" );
-		$this->fileName	= $fileName;
 
 		if( !file_exists( $this->fileName ) )
 			$this->write();
@@ -116,12 +113,15 @@ class Storage extends OptionObject
 			foreach( $node->getChildren() as $child )
 				$this->readRecursive( $child, $array );
 		else if( $nodeTag == $this->getOption( 'tag_level' ) ){
-			if( !isset( $array[$nodeName] ) )
-				$array[$nodeName]	= [];
+			if( NULL === $nodeName )
+				throw new RuntimeException( 'Storage node "'.$nodeTag.'" is missing attribute "name"' );
+			$array[$nodeName] ??= [];
 			foreach( $node->getChildren() as $child )
 				$this->readRecursive( $child, $array[$nodeName] );
 		}
 		else if( $nodeTag	== $this->getOption( 'tag_pair' ) ){
+			if( NULL === $nodeName )
+				throw new RuntimeException( 'Storage node "'.$nodeTag.'" is missing attribute "name"' );
 			$value	= $node->getContent();
 			if( $type = $node->getAttribute( 'type' ) )
 				settype( $value, $type );
@@ -204,8 +204,7 @@ class Storage extends OptionObject
 			$parts	= explode( ".", $path );
 			$step	= array_shift( $parts );
 			$path	= implode( ".", $parts );
-			if( !isset( $array[$step] ) )
-				$array[$step] = [];
+			$array[$step] ??= [];
 			return $this->setRecursive( $path, $value, $array[$step] );
 		}
 		else if( !(isset( $array[$path] ) && $array[$path] == $value ) ){

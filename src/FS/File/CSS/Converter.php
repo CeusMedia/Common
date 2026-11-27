@@ -38,6 +38,7 @@ use CeusMedia\Common\ADT\CSS\Rule as CssRule;
 use CeusMedia\Common\ADT\CSS\Sheet as CssSheet;
 use CeusMedia\Common\FS\File\Writer as FileWriter;
 use Exception;
+use RuntimeException;
 
 /**
  *	Converts CSS between.
@@ -211,10 +212,11 @@ class Converter
 	 *	Returns current sheet as list of rules.
 	 *	@access		public
 	 *	@return		array
+	 *	@throws		RuntimeException	if no sheet has been set, yet
 	 */
 	public function toArray(): array
 	{
-		return Converter::convertSheetToArray( $this->sheet );
+		return Converter::convertSheetToArray( $this->getSheetOrFail() );
 	}
 
 	/**
@@ -222,19 +224,34 @@ class Converter
 	 *	@access		public
 	 *	@param		string			$fileName	Relative or absolute file URI
 	 *	@return		integer			Number of bytes written.
+	 *	@throws		RuntimeException	if no sheet has been set, yet
 	 */
 	public function toFile( string $fileName ): int
 	{
-		return (int) FileWriter::save( $fileName, Converter::convertSheetToString( $this->sheet ) );
+		return (int) FileWriter::save( $fileName, Converter::convertSheetToString( $this->getSheetOrFail() ) );
 	}
 
 	/**
 	 *	Returns current sheet.
 	 *	@access		public
 	 *	@return		CssSheet
+	 *	@throws		RuntimeException	if no sheet has been set, yet
 	 */
 	public function toSheet(): CssSheet
 	{
+		return $this->getSheetOrFail();
+	}
+
+	/**
+	 *	Returns current sheet or throws exception if no sheet has been set, yet.
+	 *	@access		protected
+	 *	@return		CssSheet
+	 *	@throws		RuntimeException	if no sheet has been set, yet
+	 */
+	protected function getSheetOrFail(): CssSheet
+	{
+		if( NULL === $this->sheet )
+			throw new RuntimeException( 'No CSS sheet set, yet' );
 		return $this->sheet;
 	}
 
@@ -242,9 +259,10 @@ class Converter
 	 *	Returns current sheet as CSS string.
 	 *	@access		public
 	 *	@return		string
+	 *	@throws		RuntimeException	if no sheet has been set, yet
 	 */
 	public function toString(): string
 	{
-		return Converter::convertSheetToString( $this->sheet );
+		return Converter::convertSheetToString( $this->getSheetOrFail() );
 	}
 }

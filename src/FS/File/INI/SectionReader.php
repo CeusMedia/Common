@@ -135,7 +135,10 @@ class SectionReader
 	{
 		if( !file_exists( $this->fileName ) )
 			throw new RuntimeException( 'File "'.$this->fileName.'" is not existing.' );
-		$this->data		= parse_ini_file( $this->fileName, true );
+		$data	= parse_ini_file( $this->fileName, true );
+		if( FALSE === $data )
+			throw new RuntimeException( 'Parsing INI file "'.$this->fileName.'" failed' );
+		$this->data		= $data;
 	}
 
 	/**

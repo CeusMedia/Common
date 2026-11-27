@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\CLI;
 
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -70,9 +71,12 @@ class Prompt
 	 *	@param		string		$prompt		Message to show in front of cursor
 	 *	@param		integer		$length		Number of bytes to read at most
 	 *	@return		string		String entered in terminal
+	 *	@throws		InvalidArgumentException	if length is lower than 1
 	 */
 	public function get( string $prompt = '', int $length = 1024 ): string
 	{
+		if( $length < 1 )
+			throw new InvalidArgumentException( 'Length must be at least 1' );
 		print( $prompt );
 		ob_flush();
 		return trim( (string) fgets( $this->tty, $length ) );

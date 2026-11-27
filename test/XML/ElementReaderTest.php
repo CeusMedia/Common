@@ -16,6 +16,7 @@ namespace CeusMedia\CommonTest\XML;
 
 use CeusMedia\Common\XML\ElementReader;
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\Net\BuiltInServerTrait;
 
 /**
  *	TestUnit of XML Element Reader.
@@ -24,7 +25,23 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class ElementReaderTest extends BaseCase
 {
-	protected string $url		= 'https://www.rssboard.org/files/sample-rss-2.xml';
+	use BuiltInServerTrait;
+
+	public static function setUpBeforeClass(): void
+	{
+		self::startServer( NULL, __DIR__.'/assets' );
+	}
+
+	public static function tearDownAfterClass(): void
+	{
+		self::stopServer();
+	}
+
+	protected function requireServer(): void
+	{
+		if( '' === self::$url )
+			$this->markTestSkipped( 'Built-in web server could not be started (or cURL is missing)' );
+	}
 
 	protected string $file;
 
@@ -40,18 +57,10 @@ class ElementReaderTest extends BaseCase
 	 */
 	public function testReadUrl()
 	{
-		if( !extension_loaded( 'curl' ) )
-			$this->markTestSkipped( 'The cURL extension is not available.' );
-
-		$element	= ElementReader::readUrl( $this->url );
-
-		$assertion	= 'NASA Space Station News';
-		$creation	= (string) $element->channel->title;
-		self::assertEquals( $assertion, $creation );
-
-		$assertion	= 'http://www.nasa.gov/';
-		$creation	= (string) $element->channel->link;
-		self::assertEquals( $assertion, $creation );
+		$this->requireServer();
+		$element	= ElementReader::readUrl( self::$url.'element_reader.xml' );
+		self::assertEquals( 'Liftoff News', (string) $element->channel->title );
+		self::assertEquals( 'http://liftoff.msfc.nasa.gov/', (string) $element->channel->link );
 	}
 
 	/**

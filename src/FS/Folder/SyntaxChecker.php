@@ -48,8 +48,8 @@ class SyntaxChecker
 	/**	@var		string		$phpExtension	Extension of PHP Files, by default 'php5' */
 	public static string $phpExtension	= 'php5';
 
-	/**	@var		object		$checker		Instance of SyntaxChecker */
-	protected object $checker;
+	/**	@var		FileSyntaxChecker		$checker		Instance of SyntaxChecker */
+	protected FileSyntaxChecker $checker;
 
 	/**	@var		string		$lineBreak		Line break, depending on environment */
 	protected string $lineBreak;

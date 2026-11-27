@@ -53,7 +53,7 @@ use RuntimeException;
 class Request implements ArrayAccess
 {
 	/** @var		HeaderSection	$headers		Object of collected HTTP Headers */
-	public HeaderSection $headers;
+	public protected(set) HeaderSection $headers;
 
 	/** @var		string			$body			Raw POST/PUT data, if available */
 	protected string $body			= '';
@@ -206,6 +206,7 @@ class Request implements ArrayAccess
 	 *	@param		boolean			$asDictionary	Flag: return list as dictionary object instead of an array
 	 *	@param		boolean			$caseSensitive	Flag: return list with lowercase pair keys or dictionary with no case sensitivity
 	 *	@return		Dictionary|array				Map or dictionary object containing all or filtered pairs
+	 *	@phpstan-return	($asDictionary is true ? Dictionary : array)
 	 */
 	public function getAll( ?string $prefix = NULL, bool $asDictionary = FALSE, bool $caseSensitive = TRUE ): Dictionary|array
 	{
@@ -373,7 +374,7 @@ class Request implements ArrayAccess
 	{
 		if( NULL === $forwardedFor || '' === trim( $forwardedFor ) || !static::isIpInList( $remoteAddress, $trustedProxies ) )
 			return $remoteAddress;
-		$hops	= array_reverse( array_map( 'trim', explode( ',', $forwardedFor ) ) );
+		$hops	= array_reverse( array_map( trim(...), explode( ',', $forwardedFor ) ) );
 		foreach( $hops as $hop ){
 			if( FALSE === filter_var( $hop, FILTER_VALIDATE_IP ) )
 				return $remoteAddress;
@@ -550,7 +551,7 @@ class Request implements ArrayAccess
 		if( [] !== $customValues )
 			$allowedValues	= array_merge( $allowedValues, $customValues );
 		$headerField	= $this->headers->getField( 'X-Requested-With' );
-		return in_array( $headerField->getValue(), $allowedValues );
+		return NULL !== $headerField && in_array( $headerField->getValue(), $allowedValues );
 
 	}
 
@@ -560,6 +561,7 @@ class Request implements ArrayAccess
 	 *	@param		string		$offset		Key in Dictionary
 	 *	@return		boolean
 	 */
+	#[\Override]
 	public function offsetExists( $offset ): bool
 	{
 		return $this->parameters->has( (string) $offset );
@@ -571,6 +573,7 @@ class Request implements ArrayAccess
 	 *	@param		string		$offset		Key in Dictionary
 	 *	@return		mixed
 	 */
+	#[\Override]
 	public function offsetGet( $offset ): mixed
 	{
 		return $this->parameters->get( (string) $offset );
@@ -583,6 +586,7 @@ class Request implements ArrayAccess
 	 *	@param		string		$value		Value of Key
 	 *	@return		void
 	 */
+	#[\Override]
 	public function offsetSet( $offset, $value ): void
 	{
 		$this->parameters->set( (string) $offset, $value );
@@ -594,6 +598,7 @@ class Request implements ArrayAccess
 	 *	@param		string		$offset		Key in Dictionary
 	 *	@return		void
 	 */
+	#[\Override]
 	public function offsetUnset( $offset ): void
 	{
 		$this->parameters->remove( (string) $offset );

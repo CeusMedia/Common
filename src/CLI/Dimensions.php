@@ -43,7 +43,7 @@ class Dimensions
 	public static function getColors( bool $force = FALSE ): int
 	{
 		if( !self::$colors || $force )
-			self::$colors	= intval( `tput colors` );
+			self::$colors	= intval( (string) shell_exec( 'tput colors' ) );
 		return self::$colors;
 	}
 
@@ -57,7 +57,7 @@ class Dimensions
 	public static function getHeight( bool $force = FALSE ): int
 	{
 		if( !self::$height || $force )
-			self::$height	= intval( `tput lines` );
+			self::$height	= intval( (string) shell_exec( 'tput lines' ) );
 		return self::$height;
 	}
 
@@ -92,7 +92,7 @@ class Dimensions
 	public static function getWidth( bool $force = FALSE ): int
 	{
 		if( !self::$width || $force )
-			self::$width	= intval( `tput cols` );
+			self::$width	= intval( (string) shell_exec( 'tput cols' ) );
 		return self::$width;
 	}
 }

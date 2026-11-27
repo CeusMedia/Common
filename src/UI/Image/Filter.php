@@ -62,7 +62,7 @@ class Filter
 	 */
 	public function blurGaussian(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_GAUSSIAN_BLUR );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_GAUSSIAN_BLUR );
 	}
 
 	/**
@@ -72,7 +72,7 @@ class Filter
 	 */
 	public function blurSelective(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_SELECTIVE_BLUR );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_SELECTIVE_BLUR );
 	}
 
 	/**
@@ -83,7 +83,7 @@ class Filter
 	 */
 	public function brightness( int $level ): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_BRIGHTNESS, $level );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_BRIGHTNESS, $level );
 	}
 
 	/**
@@ -97,7 +97,7 @@ class Filter
 	 */
 	public function colorize( int $red, int $green, int $blue, int $alpha = 0 ): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_COLORIZE, $red, $green, $blue, $alpha );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_COLORIZE, $red, $green, $blue, $alpha );
 	}
 
 	/**
@@ -108,7 +108,7 @@ class Filter
 	 */
 	public function contrast( int $level ): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_CONTRAST, $level );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_CONTRAST, $level );
 	}
 
 	/**
@@ -118,7 +118,7 @@ class Filter
 	 */
 	public function detectEdges(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_EDGEDETECT );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_EDGEDETECT );
 	}
 
 	/**
@@ -128,7 +128,7 @@ class Filter
 	 */
 	public function emboss(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_EMBOSS );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_EMBOSS );
 	}
 
 	/**
@@ -139,7 +139,7 @@ class Filter
 	 */
 	public function gamma( float $level ): bool
 	{
-		return imagegammacorrect( $this->image->getResource(), 1.0, $level );
+		return imagegammacorrect( $this->image->requireResource(), 1.0, $level );
 	}
 
 	/**
@@ -149,7 +149,7 @@ class Filter
 	 */
 	public function grayscale(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_GRAYSCALE );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_GRAYSCALE );
 	}
 
 	/**
@@ -159,7 +159,7 @@ class Filter
 	 */
 	public function negate(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_NEGATE );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_NEGATE );
 	}
 
 	/**
@@ -171,7 +171,7 @@ class Filter
 	 */
 	public function pixelate( int $size, bool $effect = FALSE ): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_PIXELATE, $size, (int) $effect );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_PIXELATE, $size, (int) $effect );
 	}
 
 	/**
@@ -181,7 +181,7 @@ class Filter
 	 */
 	public function removeMean(): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_MEAN_REMOVAL );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_MEAN_REMOVAL );
 	}
 
 	/**
@@ -192,6 +192,6 @@ class Filter
 	 */
 	public function smooth( int $weight ): bool
 	{
-		return imagefilter( $this->image->getResource(), IMG_FILTER_SMOOTH, $weight );
+		return imagefilter( $this->image->requireResource(), IMG_FILTER_SMOOTH, $weight );
 	}
 }

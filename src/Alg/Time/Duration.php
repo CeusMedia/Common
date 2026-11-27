@@ -53,23 +53,23 @@ class Duration
 		$seconds	= 0;
 		$matches	= [];
 		if( preg_match( $regexWeeks, $duration, $matches ) ){
-			$duration	= preg_replace( $regexWeeks, '', $duration );
+			$duration	= preg_replace( $regexWeeks, '', $duration ) ?? $duration;
 			$seconds	+= (int) $matches[1] * 7 * 24 * 60 * 60;
 		}
 		if( preg_match( $regexDays, $duration, $matches ) ){
-			$duration	= preg_replace( $regexDays, '', $duration );
+			$duration	= preg_replace( $regexDays, '', $duration ) ?? $duration;
 			$seconds	+= (int) $matches[1] * 24 * 60 * 60;
 		}
 		if( preg_match( $regexHours, $duration, $matches ) ){
-			$duration	= preg_replace( $regexHours, '', $duration );
+			$duration	= preg_replace( $regexHours, '', $duration ) ?? $duration;
 			$seconds	+= (int) $matches[1] * 60 * 60;
 		}
 		if( preg_match( $regexMins, $duration, $matches ) ){
-			$duration	= preg_replace( $regexMins, '', $duration );
+			$duration	= preg_replace( $regexMins, '', $duration ) ?? $duration;
 			$seconds	+= (int) $matches[1] * 60;
 		}
 		if( preg_match( $regexSecs, $duration, $matches ) ){
-			$duration	= preg_replace( $regexSecs, '', $duration );
+			$duration	= preg_replace( $regexSecs, '', $duration ) ?? $duration;
 			$seconds	+= (int) $matches[1];
 		}
 		return $seconds;

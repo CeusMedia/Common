@@ -64,12 +64,14 @@ class ParserTest extends BaseCase
 		$creation	= $entry['title'];
 		self::assertEquals( $assertion, $creation );
 
+		$channel	= $parser->getProtectedVar( 'emptyChannelData' );
+		self::assertEquals( $assertion, $channel['title'] );
+		self::assertEquals( $assertion, $channel['subtitle'] );
+
+		//  source of entry has the structure of channel data (RFC 4287, 4.2.11)
 		$entry		= $parser->getProtectedVar( 'emptyEntry' );
-		$source		= $entry['source'];
-		unset( $entry['source'] );
-		$assertion	= $source;
-		$creation	= $entry;
-		self::assertEquals( $assertion, $creation );
+		unset( $channel['source'] );
+		self::assertEquals( $channel, $entry['source'] );
 	}
 
 	/**

@@ -42,20 +42,20 @@ namespace CeusMedia\Common\CLI\Output;
  */
 class Table
 {
-	public const SIZE_MODE_MIN			= 0;
-	public const SIZE_MODE_MAX			= 1;
+	public const int SIZE_MODE_MIN			= 0;
+	public const int SIZE_MODE_MAX			= 1;
 
-	public const SIZE_MODES				= [
+	public const array SIZE_MODES				= [
 		self::SIZE_MODE_MIN,
 		self::SIZE_MODE_MAX,
 	];
 
-	public const BORDER_STYLE_NONE		= 0;
-	public const BORDER_STYLE_SINGLE	= 1;
-	public const BORDER_STYLE_DOUBLE	= 2;
-	public const BORDER_STYLE_MIXED		= 3;
+	public const int BORDER_STYLE_NONE		= 0;
+	public const int BORDER_STYLE_SINGLE	= 1;
+	public const int BORDER_STYLE_DOUBLE	= 2;
+	public const int BORDER_STYLE_MIXED		= 3;
 
-	public const BORDER_STYLES			= [
+	public const array BORDER_STYLES			= [
 		self::BORDER_STYLE_NONE,
 		self::BORDER_STYLE_SINGLE,
 		self::BORDER_STYLE_DOUBLE,
@@ -114,7 +114,7 @@ class Table
 			return '';
 
 		$this->collectColumns();
-		return join( [
+		return join( '', [
 			$this->renderTopBorder(),
 			$this->renderHeadline(),
 			$this->renderRows(),
@@ -222,7 +222,7 @@ class Table
 		foreach( $this->columns as $column ){
 			$list[]	= str_repeat( $border->ih, $column['size'] + 2 );
 		}
-		return join( [
+		return join( '', [
 				$border->olj,
 				join( $border->ij, $list ),
 				$border->orj,
@@ -239,7 +239,7 @@ class Table
 		foreach( $this->columns as $column ){
 			$list[]	= str_repeat( $border->ob, $column['size'] + 2 );
 		}
-		return join( [
+		return join( '', [
 				$border->obl,
 				join( $border->obj, $list ),
 				$border->obr,
@@ -254,7 +254,7 @@ class Table
 			$rows[]	= $this->renderRowSeparator();
 			$rows[]	= $this->renderDataLine( $row, $padding );
 		}
-		return join( $rows );
+		return join( '', $rows );
 	}
 
 	protected function renderTopBorder(): string
@@ -267,7 +267,7 @@ class Table
 		foreach( $this->columns as $column ){
 			$list[]	= str_repeat( $border->ot, $column['size'] + 2 );
 		}
-		return join( [
+		return join( '', [
 				$border->otl,
 				join( $border->otj, $list ),
 				$border->otr,

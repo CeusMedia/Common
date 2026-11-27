@@ -42,10 +42,16 @@ use InvalidArgumentException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Field
+class Field implements \Stringable
 {
 	/**	@var		string				$name		Name of Header */
-	protected string $name;
+	public string $name {
+		set {
+			if( !trim( $value ) )
+				throw new InvalidArgumentException( 'Field name cannot be empty' );
+			$this->name	= strtolower( $value );
+		}
+	}
 
 	/**	@var		string|int|float	$value		Value of Header */
 	protected string|int|float $value;
@@ -92,6 +98,7 @@ class Field
 	 *	@access		public
 	 *	@param		bool		$qualified
 	 *	@return		string|int|float|array	Header Value or Array of qualified Values
+	 *	@phpstan-return	($qualified is true ? string|int|float|array : string|int|float)
 	 */
 	public function getValue( bool $qualified = FALSE ): string|int|float|array
 	{
@@ -102,9 +109,7 @@ class Field
 
 	public function setName( string $name ): static
 	{
-		if( !trim( $name ) )
-			throw new InvalidArgumentException( 'Field name cannot be empty' );
-		$this->name	= strtolower( $name );
+		$this->name	= $name;
 		return $this;
 	}
 
@@ -133,6 +138,7 @@ class Field
 		return $name.": ".$this->value;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->toString();

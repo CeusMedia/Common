@@ -47,7 +47,7 @@ use Exception;
 class Parser
 {
 	/**	@var		array		$channelData		Array of collect Data about Atom Feed */
-	public array $channelData;
+	public protected(set) array $channelData;
 
 	/**	@var		array		$emptyChannelData	Template of empty Category Data Structure */
 	protected array $emptyCategory	= [
@@ -82,10 +82,12 @@ class Parser
 		'content'		=> [],
 		'contributor'	=> [],
 		'id'			=> '',
+		//  language of entry, by attribute xml:lang or inherited from feed
+		'lang'			=> '',
 		'link'			=> [],
 		'published'		=> '',
 		'rights'		=> '',
-		//  will be set to emptyText by Constructor
+		//  will be set to emptyChannelData by Constructor
 		'source'		=> [],
 		//  will be set to emptyText by Constructor
 		'summary'		=> [],
@@ -127,9 +129,9 @@ class Parser
 	];
 
 	/**	@var		array		$entries			Array of Entries in Atom Feed */
-	public array $entries;
+	public protected(set) array $entries;
 
-	public ?string $language	= NULL;
+	public protected(set) ?string $language	= NULL;
 
 	/**
 	 *	Constructor.
@@ -141,7 +143,10 @@ class Parser
 		$this->emptyEntry['content']	= $this->emptyText;
 		$this->emptyEntry['summary']	= $this->emptyText;
 		$this->emptyEntry['title']		= $this->emptyText;
-		$source	= $this->emptyEntry;
+		$this->emptyChannelData['subtitle']	= $this->emptyText;
+		$this->emptyChannelData['title']	= $this->emptyText;
+		//  source of entry holds metadata of the original feed (RFC 4287, 4.2.11)
+		$source	= $this->emptyChannelData;
 		unset( $source['source'] );
 		$this->emptyEntry['source']		= $source;
 	}
@@ -158,6 +163,10 @@ class Parser
 		$text	= $template;
 		foreach( $node->getAttributes() as $key => $value )
 			$text[$key]	= $value;
+		//  namespaced attributes xml:base and xml:lang of text constructs
+		foreach( ['base', 'lang'] as $key )
+			if( array_key_exists( $key, $template ) && $node->hasAttribute( $key, 'xml' ) )
+				$text[$key]	= $node->getAttribute( $key, 'xml' );
 		$text['content']	= (string) $node;
 		return $text;
 	}
@@ -205,10 +214,12 @@ class Parser
 					$target[$nodeName][]	= $this->parseNodes( $node, $this->emptyPerson );
 					break;
 				case 'entry':
-					$this->entries[]		= $this->parseNodes( $node, $this->emptyEntry );
+					$entry					= $this->parseNodes( $node, $this->emptyEntry );
+					$entry['lang']			= $this->getNodeLanguage( $node );
+					$this->entries[]		= $entry;
 					break;
 				case 'source':
-					$target[$nodeName]		= $this->parseNodes( $node, $this->emptyChannelData );
+					$target[$nodeName]		= $this->parseNodes( $node, $this->emptyEntry['source'] );
 					break;
 				case 'category':
 					$target[$nodeName][]	= $this->createAttributeNode( $node, $this->emptyCategory );
@@ -219,6 +230,7 @@ class Parser
 				case 'generator':
 					$target[$nodeName]		= $this->createAttributeNode( $node, $this->emptyGenerator );
 					break;
+				case 'content':
 				case 'title':
 				case 'subtitle':
 				case 'summary':
@@ -249,6 +261,6 @@ class Parser
 		}
 		else if( $node->hasAttribute( $attributeName ) )
 			return $node->getAttribute( $attributeName );
-		return $this->language;
+		return $this->language ?? 'en';
 	}
 }

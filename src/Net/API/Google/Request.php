@@ -45,8 +45,6 @@ use CeusMedia\Common\Net\Reader as NetReader;
  */
 abstract class Request
 {
-	public string $apiKey		= '';
-
 	public string $apiUrl		= '';
 
 	public string $pathCache	= '';
@@ -58,9 +56,8 @@ abstract class Request
 	 *	@return		void
 	 *	@todo		check if apiKey is still needed
 	 */
-	public function __construct( string $apiKey )
+	public function __construct( #[\SensitiveParameter] public string $apiKey )
 	{
-		$this->apiKey	= $apiKey;
 	}
 
 	/**

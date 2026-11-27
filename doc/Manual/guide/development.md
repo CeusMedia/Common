@@ -10,7 +10,10 @@ composer dev:install
 
 Use `composer dev:install` and `composer dev:update` instead of `composer install` and `composer update`:
 some development dependencies require this package themselves, so the scripts set
-`COMPOSER_ROOT_VERSION=1.1.x-dev`.
+`COMPOSER_ROOT_VERSION=1.1.x-dev`. This also applies to branch 1.2.x: the development
+dependencies (`ceus-media/database`, `ceus-media/cache`, `ceus-media/php-parser`,
+`ceus-media/doc-creator`) still require `ceus-media/common 1.1.*`. Switch to `1.2.x-dev`
+once they allow version 1.2.
 
 ## Tests and static analysis
 
@@ -18,7 +21,7 @@ some development dependencies require this package themselves, so the scripts se
 composer dev:all                 # syntax, PHPStan, PHPUnit with coverage, API docs (doc-creator)
 composer dev:phpunit             # unit tests
 composer dev:phpunit-coverage    # unit tests with code coverage
-composer dev:phpstan             # static analysis (level 6)
+composer dev:phpstan             # static analysis (level 8)
 composer dev:test-syntax         # PHP syntax check
 composer dev:rector              # show suggestions of Rector rules
 ```

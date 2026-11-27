@@ -54,10 +54,10 @@ use RuntimeException;
 class XPathQuery extends OptionObject
 {
 	/**	@var		DOMDocument|NULL	$document		DOM Document Object */
-	public ?DOMDocument $document		= NULL;
+	public protected(set) ?DOMDocument $document		= NULL;
 
 	/**	@var		DOMXPath|NULL		$xPath			DOM XPath Object */
-	public ?DOMXPath $xPath				= NULL;
+	public protected(set) ?DOMXPath $xPath				= NULL;
 
 	/**
 	 *	Returns identified Type of Feed.

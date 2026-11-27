@@ -16,6 +16,7 @@ namespace CeusMedia\CommonTest\Net\HTTP\Header;
 
 use CeusMedia\Common\Net\HTTP\Header\Field;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
 
 /**
  *	UnitTest for Request Header Field.
@@ -43,5 +44,14 @@ class FieldTest extends BaseCase
 		$assertion	= "Key-With-More-Words: value";
 		$creation	= $header->toString();
 		self::assertEquals( $assertion, $creation );
+	}
+
+	public function testNamePropertyHook()
+	{
+		$field	= new Field( 'X-Test', 'a' );
+		$field->name	= 'Content-Type';
+		self::assertSame( 'content-type', $field->name );
+		$this->expectException( InvalidArgumentException::class );
+		$field->name	= ' ';
 	}
 }

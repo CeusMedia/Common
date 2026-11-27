@@ -67,7 +67,7 @@ class Client
 	 *	@param		string|NULL		$password		Password
 	 *	@return		void
 	 */
-	public function __construct( string $host, ?int $port = 21, ?string $path = NULL, ?string $username = NULL, ?string $password = NULL )
+	public function __construct( string $host, ?int $port = 21, ?string $path = NULL, ?string $username = NULL, #[\SensitiveParameter] ?string $password = NULL )
 	{
 		try{
 			$port	??= 21;
@@ -210,7 +210,7 @@ class Client
 
 	public function getResource(): FtpConnection
 	{
-		return $this->connection->getResource();
+		return $this->connection->requireResource();
 	}
 
 	public function isConnected(): bool

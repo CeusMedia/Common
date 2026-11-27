@@ -45,9 +45,6 @@ use Throwable;
  */
 class PartitionCookie extends Cookie
 {
-	/**	@var		string		$partition		Name of partition in cookie */
-	protected string $partition;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -58,10 +55,9 @@ class PartitionCookie extends Cookie
 	 *	@param		boolean			$httpOnly		Flag: allow access via HTTP protocol only
 	 *	@return		void
 	 */
-	public function __construct ( string $partition, string $path = '/', ?string $domain = NULL, bool $secure = FALSE, bool $httpOnly = FALSE )
+	public function __construct ( protected string $partition, string $path = '/', ?string $domain = NULL, bool $secure = FALSE, bool $httpOnly = FALSE )
 	{
 		parent::__construct();
-		$this->partition	= $partition;
 		$this->setPath( $path );
 		if( NULL !== $domain )
 			$this->setDomain( $domain );
@@ -69,10 +65,10 @@ class PartitionCookie extends Cookie
 		$this->setHttpOnly( $httpOnly );
 
 		//  break reference to $_COOKIE set by parent constructor, so partition data will not overwrite all cookies
-		unset( $this->data );
-		$this->data	= [];
-		if( isset( $_COOKIE[$partition] ) && is_string( $_COOKIE[$partition] ) ){
-			$data	= json_decode( $_COOKIE[$partition], TRUE );
+		$partitionData	= [];
+		$this->data		=& $partitionData;
+		if( isset( $_COOKIE[$this->partition] ) && is_string( $_COOKIE[$this->partition] ) ){
+			$data	= json_decode( $_COOKIE[$this->partition], TRUE );
 			if( is_array( $data ) )
 				$this->data	= $data;
 		}
@@ -85,12 +81,11 @@ class PartitionCookie extends Cookie
 	 *	@param		string|NULL		$default		Default value
 	 *	@return		string|NULL
 	 */
+	#[\Override]
 	public function get( string $key, ?string $default = NULL ): ?string
 	{
 		$key	= str_replace( '.', '_', $key );
-		if( isset( $this->data[$key] ) )
-			return $this->data[$key];
-		return $default;
+		return $this->data[$key] ?? $default;
 	}
 
 	/**
@@ -103,6 +98,7 @@ class PartitionCookie extends Cookie
 	 *	@param		boolean|NULL	$httpOnly		Flag: allow access via HTTP protocol only
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function remove( string $key, ?string $path = NULL, ?string $domain = NULL, ?bool $secure = NULL, ?bool $httpOnly = NULL ): bool
 	{
 		$key	= str_replace( '.', '_', $key );
@@ -124,6 +120,7 @@ class PartitionCookie extends Cookie
 	 *	@param		boolean|NULL	$httpOnly		Flag: allow access via HTTP protocol only
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function set( string $key, mixed $value, int $expires = 0, ?string $path = NULL, ?string $domain = NULL, ?bool $secure = NULL, ?bool $httpOnly = NULL ): bool
 	{
 		$key	= str_replace( '.', '_', $key );
@@ -154,7 +151,7 @@ class PartitionCookie extends Cookie
 		$options	= [
 			'expires'		=> $expires ? time() + $expires : $expires,
 			'path'			=> $path ?? $this->path,
-			'domain'		=> $domain ?? $this->domain,
+			'domain'		=> $domain ?? $this->domain ?? '',
 			'secure'		=> $secure ?? $this->secure,
 			'httponly'		=> $httpOnly ?? $this->httpOnly
 		];

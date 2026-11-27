@@ -12,8 +12,10 @@ declare( strict_types = 1 );
 
 namespace CeusMedia\CommonTest\FS\File\Block;
 
+use CeusMedia\Common\FS\File\Block\Reader;
 use CeusMedia\Common\FS\File\Block\Writer;
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\FS\TempFolderTrait;
 
 /**
  *	TestUnit of FS_File_Block_Writer.
@@ -22,6 +24,11 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class WriterTest extends BaseCase
 {
+	use TempFolderTrait;
+
+	/**	@var	string		$fileName		File Name of Test File */
+	protected string $fileName;
+
 	/**
 	 *	Tests Method '__construct'.
 	 *	@access		public
@@ -29,10 +36,9 @@ class WriterTest extends BaseCase
 	 */
 	public function test__construct(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Writer::__construct();
-		self::assertEquals( $assertion, $creation );
+		new Writer( $this->fileName );
+		//  file is not created before writing
+		self::assertFileDoesNotExist( $this->fileName );
 	}
 
 	/**
@@ -42,10 +48,26 @@ class WriterTest extends BaseCase
 	 */
 	public function testWriteBlocks(): void
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Writer::writeBlocks();
-		self::assertEquals( $assertion, $creation );
+		$writer		= new Writer( $this->fileName );
+		$blocks		= [
+			'first'		=> "line 1\nline 2",
+			'second'	=> 'line 3',
+		];
+		$assertion	= "[first]\nline 1\nline 2\n\n[second]\nline 3\n";
+		$creation	= $writer->writeBlocks( $blocks );
+		self::assertSame( strlen( $assertion ), $creation );
+		self::assertSame( $assertion, file_get_contents( $this->fileName ) );
+
+		//  written file can be read again
+		$reader		= new Reader( $this->fileName );
+		self::assertSame( $blocks, $reader->getBlocks() );
+
+		//  existing file is overwritten
+		$writer->writeBlocks( ['other' => 'content'] );
+		self::assertSame( "[other]\ncontent\n", file_get_contents( $this->fileName ) );
+
+		self::assertSame( 0, $writer->writeBlocks( [] ) );
+		self::assertSame( '', file_get_contents( $this->fileName ) );
 	}
 
 	/**
@@ -55,6 +77,7 @@ class WriterTest extends BaseCase
 	 */
 	protected function setUp(): void
 	{
+		$this->fileName	= $this->createTempFolder().'blocks.txt';
 	}
 
 	/**
@@ -64,5 +87,6 @@ class WriterTest extends BaseCase
 	 */
 	protected function tearDown(): void
 	{
+		$this->removeTempFolder();
 	}
 }

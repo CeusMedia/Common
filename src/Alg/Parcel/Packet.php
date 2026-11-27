@@ -41,11 +41,8 @@ use OutOfRangeException;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Packet
+class Packet implements \Stringable
 {
-	/**	@var		string		$name		Name of Packet Size */
-	protected string $name;
-
 	/**	@var		array		$articles	Array of Articles and their Quantities */
 	protected array $articles	= [];
 
@@ -58,9 +55,8 @@ class Packet
 	 *	@param		string		$name		Packet Name, must be a defined Packet Size
 	 *	@return		void
 	 */
-	public function __construct( string $name )
+	public function __construct( protected string $name )
 	{
-		$this->name		= $name;
 	}
 
 	/**
@@ -68,6 +64,7 @@ class Packet
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		$list	= [];
@@ -90,8 +87,7 @@ class Packet
 	{
 		if( !$this->hasVolumeLeft( $volume ) )
 			throw new OutOfRangeException( 'Article "'.$name.'" does not fit in this Packet "'.$this->name.'".' );
-		if( !isset( $this->articles[$name] ) )
-			$this->articles[$name]	= 0;
+		$this->articles[$name] ??= 0;
 		$this->articles[$name]++;
 		$this->volume	+= $volume;
 	}

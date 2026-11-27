@@ -59,9 +59,6 @@ class SQL extends Runtime
 	/**	@var		string			$defaultMessage		Default Message if SQL Info Message is empty */
 	public static string $default	= "Unknown SQL Error.";
 
-	/**	@var		string|NULL		$SQLSTATE			SQLSTATE Code */
-	protected ?string $SQLSTATE		= NULL;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -71,12 +68,11 @@ class SQL extends Runtime
 	 *	@param		Throwable|NULL	$previous		Previous exception
 	 *	@return		void
 	 */
-	public function __construct( ?string $message, int $code = 0, ?string $SQLSTATE = NULL, ?Throwable $previous = null )
+	public function __construct( ?string $message, int $code = 0, protected ?string $SQLSTATE = NULL, ?Throwable $previous = null )
 	{
 		if( NULL === $message || 0 === strlen( trim( $message ) ) )
 			$message	= self::$default;
 		parent::__construct( $message, $code, $previous);
-		$this->SQLSTATE		= $SQLSTATE;
 	}
 
 	/**

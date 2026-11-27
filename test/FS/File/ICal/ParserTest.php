@@ -12,6 +12,7 @@ use CeusMedia\Common\FS\File\ICal\Builder;
 use CeusMedia\Common\FS\File\ICal\Parser;
 use CeusMedia\Common\XML\DOM\Node;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
 
 /**
  *	TestUnit of FS_File_ICal_Parser.
@@ -36,6 +37,9 @@ class ParserTest extends BaseCase
 	 */
 	public function tearDown(): void
 	{
+		//  line breaks are stored statically, so reset to default
+		new Parser();
+		new Builder();
 	}
 
 	/**
@@ -45,10 +49,27 @@ class ParserTest extends BaseCase
 	 */
 	public function test__construct()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Parser::__construct();
-		self::assertEquals( $assertion, $creation );
+		$ical	= "BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR";
+
+		$parser	= new Parser( "\n" );
+		$tree	= $parser->parse( 'root', $ical );
+		self::assertSame( 'version', $tree->getChildByIndex( 0 )->getChildByIndex( 0 )->getNodeName() );
+
+		//  with default line break, unix line breaks are not split
+		$parser	= new Parser();
+		$tree	= $parser->parse( 'root', $ical );
+		self::assertFalse( $tree->getChildByIndex( 0 )->hasChildren() );
+	}
+
+	/**
+	 *	Tests Exception of Method '__construct'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function test__constructException()
+	{
+		$this->expectException( InvalidArgumentException::class );
+		new Parser( '' );
 	}
 
 	/**
@@ -58,10 +79,44 @@ class ParserTest extends BaseCase
 	 */
 	public function testParse()
 	{
-		$this->markTestIncomplete( 'Incomplete Test' );
-		$assertion	= TRUE;
-		$creation	= Parser::parse();
-		self::assertEquals( $assertion, $creation );
+		$ical	= implode( "\r\n", [
+			'IGNORED:line outside of block',
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'BEGIN:VEVENT',
+			'UID:test-1',
+			'DTSTART;VALUE=DATE:20261102',
+			'DESCRIPTION:first part',
+			'  and second part',
+			'END:VEVENT',
+			'BEGIN:VTODO',
+			'SUMMARY;LANGUAGE=de:Aufgabe',
+			'END:VTODO',
+			'END:VCALENDAR',
+		] );
+		$parser		= new Parser();
+		$tree		= $parser->parse( 'ical', $ical );
+		self::assertInstanceOf( Node::class, $tree );
+		self::assertSame( 'ical', $tree->getNodeName() );
+		self::assertCount( 1, $tree->getChildren() );
+
+		$calendar	= $tree->getChildByIndex( 0 );
+		self::assertSame( 'vcalendar', $calendar->getNodeName() );
+		self::assertCount( 3, $calendar->getChildren() );
+		self::assertSame( '2.0', $calendar->getChild( 'version' )->getContent() );
+
+		$event		= $calendar->getChild( 'vevent' );
+		self::assertNull( $event->getContent() );
+		self::assertSame( 'test-1', $event->getChild( 'uid' )->getContent() );
+		self::assertSame( '20261102', $event->getChild( 'dtstart' )->getContent() );
+		self::assertSame( ['value' => 'DATE'], $event->getChild( 'dtstart' )->getAttributes() );
+		self::assertSame( 'first part and second part', $event->getChild( 'description' )->getContent() );
+
+		$todo		= $calendar->getChild( 'vtodo' );
+		self::assertSame( 'Aufgabe', $todo->getChild( 'summary' )->getContent() );
+		self::assertSame( 'de', $todo->getChild( 'summary' )->getAttribute( 'language' ) );
+
+		self::assertCount( 0, $parser->parse( 'empty', '' )->getChildren() );
 	}
 
 	/**

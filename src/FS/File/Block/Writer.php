@@ -43,8 +43,6 @@ use CeusMedia\Common\FS\File\Writer as FileWriter;
  */
 class Writer
 {
-	protected string $fileName;
-
 	protected string $patternSection	= "[{#name#}]";
 
 	/**
@@ -53,9 +51,8 @@ class Writer
 	 *	@param		string		$fileName		File Name of Block File
 	 *	@return		void
 	 */
-	public function __construct( string $fileName )
+	public function __construct( protected string $fileName )
 	{
-		$this->fileName		= $fileName;
 	}
 
 	/**

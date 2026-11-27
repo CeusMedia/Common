@@ -102,6 +102,7 @@ class Exif
 	 *	@param		boolean				$asDictionary	Flag: return list as dictionary object instead of an array
 	 *	@param		boolean				$caseSensitive	Flag: return list with lowercase pair keys or dictionary with no case sensitivity
 	 *	@return		Dictionary|array	Map or dictionary object containing all or filtered pairs
+	 *	@phpstan-return	($asDictionary is true ? Dictionary : array)
 	 */
 	public function getAll( ?string $prefix = NULL, bool $asDictionary = FALSE, bool $caseSensitive = TRUE ): Dictionary|array
 	{
@@ -115,7 +116,10 @@ class Exif
 	 */
 	public function getDictionary( ?string $prefix = NULL, bool $caseSensitive = TRUE ): Dictionary
 	{
-		return $this->facts->getAll( $prefix, TRUE, $caseSensitive );
+		//  same behaviour as Dictionary::getAll with dictionary flag
+		if( NULL !== $prefix && '' !== trim( $prefix ) )
+			return $this->facts->filterByKeyPrefix( $prefix );
+		return new Dictionary( iterator_to_array( $this->facts ), $caseSensitive );
 	}
 
 	/**

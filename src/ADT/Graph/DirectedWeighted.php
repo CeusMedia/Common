@@ -55,6 +55,7 @@ class DirectedWeighted extends Weighted
 	 *	@return		Edge
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function addEdge( Node $source, Node $target, int $value = 1 ): Edge
 	{
 		return $this->edgeSet->addEdge( $source, $target, $value );
@@ -84,9 +85,10 @@ class DirectedWeighted extends Weighted
 	 *	@access		public
 	 *	@param		Node		$source		Source Node of the Edge
 	 *	@param		Node		$target		Target Node of the Edge
-	 *	@return		Edge
+	 *	@return		Edge|NULL
 	 */
-	public function getEdge( Node $source, Node $target): Edge
+	#[\Override]
+	public function getEdge( Node $source, Node $target): ?Edge
 	{
 		return $this->edgeSet->getEdge( $source, $target);
 	}
@@ -118,6 +120,7 @@ class DirectedWeighted extends Weighted
 	 *	@param		Stack|NULL	$stack		Stack to fill with Node on the way
 	 *	@return		Stack
 	 */
+	#[\Override]
 	public function getPath( Node $source, Node $target, ?Stack $stack = NULL ): Stack
 	{
 		if( $this->isEdge( $source, $target ) ){
@@ -142,6 +145,7 @@ class DirectedWeighted extends Weighted
 	/**
 	 *	@param		array			$hadNodes	Array of already visited Nodes
 	 */
+	#[\Override]
 	public function getPathValue( Node $source, Node $target, array $hadNodes = [] ): int
 	{
 		if( $this->isEdge( $source, $target ) ) {
@@ -161,6 +165,7 @@ class DirectedWeighted extends Weighted
 	 *	@access		public
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function hasCycle(): bool
 	{
 		if( $this->hasLoop() )
@@ -180,6 +185,7 @@ class DirectedWeighted extends Weighted
 	 *	@param		Node		$target		Target Node of this Edge
 	 *	@return		bool
 	 */
+	#[\Override]
 	public function isEdge( Node $source, Node $target ): bool
 	{
 		return $this->edgeSet->isEdge( $source, $target );
@@ -193,6 +199,7 @@ class DirectedWeighted extends Weighted
 	 *	@return		self
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function removeEdge( Node $source, Node $target ): self
 	{
 		if( $this->isEdge( $source, $target ) )
@@ -207,6 +214,7 @@ class DirectedWeighted extends Weighted
 	 *	@return		self
 	 *	@throws		Exception
 	 */
+	#[\Override]
 	public function removeNode( Node $node ): self
 	{
 		foreach( $this->getNodes() as $_node ){
@@ -227,6 +235,7 @@ class DirectedWeighted extends Weighted
 	 *	@access		public
 	 *	@return		array
 	 */
+	#[\Override]
 	public function toArray(): array
 	{
 		$a	= [];

@@ -39,7 +39,7 @@ namespace CeusMedia\Common\Alg\Text;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Unicoder
+class Unicoder implements \Stringable
 {
 	/**	@var		string		$string		Unicoded String */
 	protected string $string;
@@ -61,6 +61,7 @@ class Unicoder
 	 *	@access		public
 	 *	@return		string
 	 */
+	#[\Override]
 	public function __toString(): string
 
 	{

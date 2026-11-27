@@ -55,6 +55,7 @@ class Compressor
 	 *	@return		Response
 	 *	@throws		NotSupportedException				if compression type is not supported
 	 */
+	#[\NoDiscard( 'Response is not modified, a compressed copy is returned' )]
 	public static function compressResponse( Response $response, ?string $type = NULL ): Response
 	{
 		if( NULL === $type )

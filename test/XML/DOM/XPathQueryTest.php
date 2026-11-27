@@ -15,6 +15,7 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\XML\DOM;
 
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\Net\BuiltInServerTrait;
 use CeusMedia\Common\XML\DOM\XPathQuery;
 use DOMDocument;
 use DOMNode;
@@ -27,7 +28,23 @@ use DOMNodeList;
  */
 class XPathQueryTest extends BaseCase
 {
-	protected $xmlUrl	= "https://www.w3schools.com/xml/books.xml";
+	use BuiltInServerTrait;
+
+	public static function setUpBeforeClass(): void
+	{
+		self::startServer( NULL, __DIR__.'/assets' );
+	}
+
+	public static function tearDownAfterClass(): void
+	{
+		self::stopServer();
+	}
+
+	protected function requireServer(): void
+	{
+		if( '' === self::$url )
+			$this->markTestSkipped( 'Built-in web server could not be started (or cURL is missing)' );
+	}
 	protected $xmlFile;
 	protected $xPath;
 
@@ -102,14 +119,12 @@ class XPathQueryTest extends BaseCase
 	 */
 	public function testLoadUrl()
 	{
-		if( !extension_loaded( 'curl' ) )
-			$this->markTestSkipped( 'The cURL extension is not available.' );
-		$this->xPath->loadUrl( $this->xmlUrl );
-
+		$this->requireServer();
+		$this->xPath->loadUrl( self::$url.'books.xml' );
 		$entries	= $this->xPath->query( "//book" );
-		$assertion	= 4;
-		$creation	= $entries->length;
-		self::assertEquals( $assertion, $creation );
+		$this->xPath->loadFile( $this->xmlFile );
+		self::assertEquals( $this->xPath->query( "//book" )->length, $entries->length );
+		self::assertGreaterThan( 0, $entries->length );
 	}
 
 	/**
@@ -132,10 +147,9 @@ class XPathQueryTest extends BaseCase
 	 */
 	public function testLoadUrlException2()
 	{
-		if( !extension_loaded( 'curl' ) )
-			$this->markTestSkipped( 'The cURL extension is not available.' );
+		$this->requireServer();
 		$this->expectException( '\\CeusMedia\Common\\Exception\\IO' );
-		$this->xPath->loadUrl( "http://example.org/notexisting.xml" );
+		$this->xPath->loadUrl( self::$url.'notexisting.xml' );
 	}
 
 	/**

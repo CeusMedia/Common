@@ -253,7 +253,7 @@ class Trace
 	{
 		$rootPath	= realpath( (string) Env::getServerVariable( 'DOCUMENT_ROOT' ) );
 		if( strlen( trim( $fileName ) ) && $rootPath )
-			$fileName	= preg_replace( "/^".preg_quote( $rootPath.'/', '/' )."/", "", $fileName );
+			$fileName	= preg_replace( "/^".preg_quote( $rootPath.'/', '/' )."/", "", $fileName ) ?? $fileName;
 		return $fileName;
 	}
 }

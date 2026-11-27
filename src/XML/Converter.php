@@ -93,10 +93,10 @@ class Converter
 	 *	@static
 	 *	@access		protected
 	 *	@param		DomNode		$node		DOM node to convert
-	 *	@param		object		$object		Tree for objects
+	 *	@param		stdClass	$object		Tree for objects
 	 *	@return		void
 	 */
-	protected static function convertToObjectRecursive( DomNode $node, object $object ): void
+	protected static function convertToObjectRecursive( DomNode $node, stdClass $object ): void
 	{
 		$object->children	= new stdClass();
 		$object->attributes	= new stdClass();

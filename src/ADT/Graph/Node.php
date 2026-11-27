@@ -39,7 +39,7 @@ namespace CeusMedia\Common\ADT\Graph;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Node
+class Node implements \Stringable
 {
 	/**	@var	string		$nodeName 		Name of this Node */
 	protected string $nodeName;
@@ -60,6 +60,7 @@ class Node
 		$this->setNodeValue( $nodeValue );
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return "(".$this->nodeName.":".$this->nodeValue.")";

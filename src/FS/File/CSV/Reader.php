@@ -46,6 +46,7 @@ class Reader implements Countable
 	 *  @access		public
 	 *  @return		int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		$counter	= 0;

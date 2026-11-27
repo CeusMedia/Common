@@ -35,6 +35,7 @@ use CeusMedia\Common\FS\File\Reader as FileReader;
 use CeusMedia\Common\Net\Reader as NetReader;
 use Exception;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	...
@@ -191,12 +192,21 @@ class Reader
 	}
 
 	/**
-	 *	@param		string|NULL		$language
+	 *	Returns all entries or the entries of a language.
+	 *	The language of an entry is given by its attribute xml:lang or inherited from the feed.
+	 *	A language matches itself and its regional variants, e.g. "en" matches "en" and "en-US".
+	 *	@param		string|NULL		$language		Language to filter by (case-insensitive), default: all entries
 	 *	@return		array
 	 */
 	public function getEntries( ?string $language = NULL ): array
 	{
-		return $this->parser->entries;
+		if( NULL === $language || '' === $language )
+			return $this->parser->entries;
+		$language	= strtolower( $language );
+		return array_values( array_filter( $this->parser->entries, static function( array $entry ) use ( $language ): bool {
+			$entryLanguage	= strtolower( $entry['lang'] );
+			return $entryLanguage === $language || str_starts_with( $entryLanguage, $language.'-' );
+		} ) );
 	}
 
 	/**
@@ -353,9 +363,12 @@ class Reader
 
 	/**
 	 *	@return		string
+	 *	@throws		RuntimeException	if no feed has been read, yet
 	 */
 	public function getLanguage(): string
 	{
+		if( NULL === $this->parser->language )
+			throw new RuntimeException( 'No feed has been read, yet' );
 		return $this->parser->language;
 	}
 }

@@ -14,6 +14,7 @@ declare( strict_types = 1 );
 
 use CeusMedia\Common\XML\RSS\Reader;
 use CeusMedia\CommonTest\BaseCase;
+use CeusMedia\CommonTest\Net\BuiltInServerTrait;
 
 /**
  *	TestUnit of XML RSS Reader.
@@ -25,7 +26,23 @@ class ReaderTest extends BaseCase
 	protected string $file;
 	protected string $serial;
 	protected Reader $reader;
-	protected string $url		= 'https://www.rssboard.org/files/sample-rss-2.xml';
+	use BuiltInServerTrait;
+
+	public static function setUpBeforeClass(): void
+	{
+		self::startServer( NULL, __DIR__.'/assets' );
+	}
+
+	public static function tearDownAfterClass(): void
+	{
+		self::stopServer();
+	}
+
+	protected function requireServer(): void
+	{
+		if( '' === self::$url )
+			$this->markTestSkipped( 'Built-in web server could not be started (or cURL is missing)' );
+	}
 
 	/**
 	 *	Tests Method 'readUrl'.
@@ -34,24 +51,10 @@ class ReaderTest extends BaseCase
 	 */
 	public function testReadUrl()
 	{
-		if( !extension_loaded( 'curl' ) )
-			$this->markTestSkipped( 'The cURL extension is not available.' );
-		$rss		= $this->reader->readUrl( $this->url );
-
-		$assertion	= "http://www.nasa.gov/";
-		$creation	= $rss['channelData']['link'];
-		self::assertEquals( $assertion, $creation );
-		self::assertCount( 5, $rss['itemList'] );
-
-		$oldest		= end($rss['itemList']);
-
-		$expected	= "NASA Plans Coverage of Roscosmos Spacewalk Outside Space Station";
-		self::assertEquals( $expected, $oldest['title'] );
-
-		self::assertTrue( strlen( trim( $oldest['description'] ) ) > 0 );
-
-		$expected	= "http://liftoff.msfc.nasa.gov/news/2003/news-laundry.asp";
-		self::assertEquals( $expected, $oldest['link'] );
+		$this->requireServer();
+		$rss		= $this->reader->readUrl( self::$url.'reader.xml' );
+		self::assertEquals( $this->reader->readFile( $this->file ), $rss );
+		self::assertNotEmpty( $rss['itemList'] );
 	}
 
 	/**

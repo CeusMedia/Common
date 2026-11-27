@@ -47,8 +47,6 @@ use RuntimeException;
 class Backup
 {
 	protected string $filePath;
-	protected bool $preserveTimestamp;
-	protected bool $keepOnlyOne;
 
 	/**
 	 *	Constructor.
@@ -57,14 +55,12 @@ class Backup
 	 *	@param		boolean		$keepOnlyOne
 	 *	@throws		RuntimeException
 	 */
-	public function __construct( string $filePath, bool $preserveTimestamp = TRUE, bool $keepOnlyOne = FALSE )
+	public function __construct( string $filePath, protected bool $preserveTimestamp = TRUE, protected bool $keepOnlyOne = FALSE )
 	{
 		if( !file_exists( $filePath ) )
 			//  @todo: better an IO exception
 			throw new RuntimeException( 'File "'.$filePath.'" is not existing' );
 		$this->filePath	= $filePath;
-		$this->preserveTimestamp	= $preserveTimestamp;
-		$this->keepOnlyOne			= $keepOnlyOne;
 	}
 
 	/**
@@ -99,13 +95,18 @@ class Backup
 	/**
 	 *	...
 	 *	@return		int[]
+	 *	@throws		RuntimeException	if modification time of a backup file cannot be read
 	 */
 	public function getVersions(): array
 	{
 		$list		= [];
 		$version	= $this->getVersion();
 		while( is_int( $version ) && $version >= 0 ){
-			$list[$version]	= filemtime( $this->getVersionFilename( $version ) );
+			$versionFile	= $this->getVersionFilename( $version );
+			$timestamp		= filemtime( $versionFile );
+			if( FALSE === $timestamp )
+				throw new RuntimeException( 'Reading modification time of backup file "'.$versionFile.'" failed' );
+			$list[$version]	= $timestamp;
 			$version		-= 1;
 		}
 		return array_reverse( $list );
@@ -181,7 +182,10 @@ class Backup
 
 		if( $this->preserveTimestamp ){
 			clearstatcache();
-			touch( $this->filePath, filemtime( $filePath ) );
+			$timestamp	= filemtime( $filePath );
+			if( FALSE === $timestamp )
+				throw new RuntimeException( 'Reading modification time of backup file "'.$filePath.'" failed' );
+			touch( $this->filePath, $timestamp );
 		}
 		if( $removeBackup )
 			$this->remove( $version );
@@ -217,7 +221,10 @@ class Backup
 
 		if( $this->preserveTimestamp ){
 			clearstatcache();
-			touch( realpath( $filePath ), filemtime( $this->filePath ) );
+			$timestamp	= filemtime( $this->filePath );
+			if( FALSE === $timestamp )
+				throw new RuntimeException( 'Reading modification time of file "'.$this->filePath.'" failed' );
+			touch( $filePath, $timestamp );
 		}
 		if( $removeOriginal )
 			if( !@unlink( $this->filePath ) )

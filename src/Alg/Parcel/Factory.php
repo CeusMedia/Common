@@ -45,15 +45,6 @@ use OutOfRangeException;
  */
 class Factory
 {
-	/**	@var		array		$articles		List of possible Articles */
-	protected array $articles;
-
-	/**	@var		array		$packets		Array of possible Packet and their Prices */
-	protected array $packets;
-
-	/**	@var		array		$volumes		Array of Packets and the Volumes the Articles would need */
-	protected array $volumes;
-
 	/**
 	 *	Constructor.
 	 *	@access		public
@@ -62,11 +53,8 @@ class Factory
 	 *	@param		array		$volumes		Array of Packets and the Volumes the Articles would need
 	 *	@return		void
 	 */
-	public function __construct( array $packets = [], array $articles = [], array $volumes = [] )
+	public function __construct( protected array $packets = [], protected array $articles = [], protected array $volumes = [] )
 	{
-		$this->packets	= $packets;
-		$this->articles	= $articles;
-		$this->volumes	= $volumes;
 	}
 
 	/**
@@ -93,7 +81,7 @@ class Factory
 			}
 			return $packet;
 		}
-		catch( OutOfRangeException $e ){
+		catch( OutOfRangeException ){
 			throw new OutOfRangeException( 'Too much Articles for Packet.' );
 		}
 	}

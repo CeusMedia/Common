@@ -43,7 +43,7 @@ use Countable;
  *	@license		https://www.gnu.org/licenses/gpl-3.0.txt GPL 3
  *	@link			https://github.com/CeusMedia/Common
  */
-class Null_ implements Countable, Renderable, ArrayAccess
+class Null_ implements Countable, Renderable, ArrayAccess, \Stringable
 {
 	/**	@var	Null_|NULL		$instance		Singleton instance of Null_ */
 	protected static ?Null_ $instance			= NULL;
@@ -100,6 +100,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@return		string		Empty string, always
 	 */
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return '';
@@ -123,6 +124,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		integer		0, always
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return 0;
@@ -133,6 +135,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		boolean			FALSE, always
 	 */
+	#[\Override]
 	public function offsetExists( mixed $offset ): bool
 	{
 		return FALSE;
@@ -144,6 +147,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		Null_		Null object, in fact self
 	 */
+	#[\Override]
 	public function offsetGet( mixed $offset ): self
 	{
 		return $this;
@@ -155,6 +159,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		void
 	 */
+	#[\Override]
 	public function offsetSet( mixed $offset, mixed $value ): void
 	{
 	}
@@ -165,6 +170,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		void			FALSE, always
 	 */
+	#[\Override]
 	public function offsetUnset( mixed $offset ): void
 	{
 	}
@@ -174,6 +180,7 @@ class Null_ implements Countable, Renderable, ArrayAccess
 	 *	@access		public
 	 *	@return		string			Empty string, always
 	 */
+	#[\Override]
 	public function render(): string
 	{
 		return '';

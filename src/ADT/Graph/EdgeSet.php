@@ -62,7 +62,7 @@ class EdgeSet implements Countable
 	{
 		if( $this->isEdge( $sourceNode, $targetNode ) ) {
 			$edge	= $this->getEdge( $sourceNode, $targetNode );
- 			if( $value == $edge->getEdgeValue() )
+ 			if( NULL !== $edge && $value == $edge->getEdgeValue() )
 				throw new InvalidArgumentException( 'Edge is already set.' );
 			else
 				$this->removeEdge( $sourceNode, $targetNode );
@@ -77,6 +77,7 @@ class EdgeSet implements Countable
 	 *	@access		public
 	 *	@return 	int
 	 */
+	#[\Override]
 	public function count(): int
 	{
 		return count( $this->edges );

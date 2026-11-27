@@ -16,6 +16,8 @@ namespace CeusMedia\CommonTest\Net\HTTP;
 
 use CeusMedia\Common\Net\HTTP\Request\QueryParser;
 use CeusMedia\CommonTest\BaseCase;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  *	TestUnit of Net_HTTP_Request_QueryParser.
@@ -51,6 +53,23 @@ class QueryParserTest extends BaseCase
 	{
 		$this->expectException( 'InvalidArgumentException' );
 		QueryParser::toArray( "=" );
+	}
+
+	public function test_toArray_withEmptyPairsSeparator_expectInvalidArgumentException(): void
+	{
+		$this->expectException( 'InvalidArgumentException' );
+		QueryParser::toArray( "a=1", '' );
+	}
+
+	public function test_toArray_withEmptyPairSeparator_expectInvalidArgumentException(): void
+	{
+		$this->expectException( 'InvalidArgumentException' );
+		QueryParser::toArray( "a=1", '&', '' );
+	}
+
+	public function test_toArray_withScalarKeyFollowedByArrayKey_laterWins(): void
+	{
+		self::assertSame( ['a' => ['2', '3']], QueryParser::toArray( "a=1&a[]=2&a[]=3" ) );
 	}
 
 	/**
@@ -231,5 +250,44 @@ class QueryParserTest extends BaseCase
 		);
 		$creation	= QueryParser::toArray( $query );
 		self::assertEquals( $assertion, $creation );
+	}
+
+	/**
+	 *	@return		array<string,array{string,string,string}>
+	 */
+	public static function provideSpecialPairSeparators(): array
+	{
+		return [
+			'dot'				=> ['ab.1;b.2', ';', '.'],
+			'regex delimiter'	=> ['ab@1;b@2', ';', '@'],
+			'pipe'				=> ['ab|1;b|2', ';', '|'],
+			'parenthesis'		=> ['ab(1;b(2', ';', '('],
+			'caret'				=> ['ab^1;b^2', ';', '^'],
+			'bracket'			=> ['ab]1;b]2', ';', ']'],
+			'backslash'			=> ['ab\\1;b\\2', ';', '\\'],
+			'multiple signs'	=> ['ab:=1;b:=2', ';', ':='],
+		];
+	}
+
+	#[DataProvider( 'provideSpecialPairSeparators' )]
+	public function test_toArray_withSpecialPairSeparator( string $query, string $separatorPairs, string $separatorPair ): void
+	{
+		self::assertSame( ['ab' => '1', 'b' => '2'], QueryParser::toArray( $query, $separatorPairs, $separatorPair ) );
+	}
+
+	public function test_toArray_withSpecialPairSeparatorAndMissingKey_expectInvalidArgumentException(): void
+	{
+		$this->expectException( InvalidArgumentException::class );
+		QueryParser::toArray( 'a.1;.2', ';', '.' );
+	}
+
+	public function test_toArray_withKeyZeroWithoutValue_keepsPair(): void
+	{
+		self::assertSame( ['a' => '1', 0 => NULL, 'b' => '2'], QueryParser::toArray( 'a=1&0&b=2' ) );
+	}
+
+	public function test_toArray_withEmptyPairs_skipsThem(): void
+	{
+		self::assertSame( ['a' => '1', 'b' => NULL], QueryParser::toArray( '&a=1&& &b&' ) );
 	}
 }

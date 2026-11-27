@@ -76,13 +76,28 @@ class Image
 
 	protected ?GdImage $resource	= NULL;
 
-	protected int $type				= IMAGETYPE_PNG;
+	public int $type				= IMAGETYPE_PNG {
+		set {
+			//  only these types can be saved and displayed
+			if( !in_array( $value, [IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG], TRUE ) )
+				throw new InvalidArgumentException( 'Invalid type' );
+			$this->type	= $value;
+			if( $this->fileName ){
+				$baseName	= pathinfo( $this->fileName, PATHINFO_FILENAME );
+				$pathName	= pathinfo( $this->fileName, PATHINFO_DIRNAME );
+				$extension	= image_type_to_extension( $value );
+				$this->fileName	= $pathName.'/'.$baseName.$extension;
+			}
+		}
+	}
 
 	protected int $width			= 0;
 
 	protected int $height			= 0;
 
-	protected int $quality			= 100;
+	public int $quality			= 100 {
+		set => max( 0, min( 100, $value ) );
+	}
 
 	protected ?string $fileName		= NULL;
 
@@ -112,10 +127,13 @@ class Image
 	 *	@param		boolean		$trueColor	Flag: create an TrueColor Image (24-bit depth and without fixed palette)
 	 *	@param		integer		$alpha		Alpha channel value (0-100)
 	 *	@return		void
+	 *	@throws		InvalidArgumentException if width or height is lower than 1
 	 *	@todo		is alpha needed ?
 	 */
 	public function create( int $width, int $height, bool $trueColor = TRUE, int $alpha = 0 ): void
 	{
+		if( $width < 1 || $height < 1 )
+			throw new InvalidArgumentException( 'Width and height must be at least 1' );
 		$resource	= $trueColor ? imagecreatetruecolor( $width, $height ) : imagecreate( $width, $height );
 		$this->type	= $trueColor ? IMAGETYPE_PNG : IMAGETYPE_GIF;
 		$this->setResource( $resource, $alpha );
@@ -134,13 +152,13 @@ class Image
 		switch( $this->getType() )
 		{
 			case IMAGETYPE_GIF:
-				imagegif( $this->resource );
+				imagegif( $this->requireResource() );
 				break;
 			case IMAGETYPE_JPEG:
-				imagejpeg( $this->resource, NULL, $this->quality );
+				imagejpeg( $this->requireResource(), NULL, $this->quality );
 				break;
 			case IMAGETYPE_PNG:
-				imagepng( $this->resource );
+				imagepng( $this->requireResource() );
 				break;
 			default:
 				header_remove( 'Content-type' );
@@ -148,9 +166,27 @@ class Image
 		}
 	}
 
-	public function getColor( int $red, int $green, int $blue, int $alpha = 0 ): bool|int
+	/**
+	 *	Allocates a color for the image resource.
+	 *	@access		public
+	 *	@param		integer		$red		Red channel value (0-255)
+	 *	@param		integer		$green		Green channel value (0-255)
+	 *	@param		integer		$blue		Blue channel value (0-255)
+	 *	@param		integer		$alpha		Alpha channel value (0-127)
+	 *	@return		integer		Color identifier
+	 *	@throws		InvalidArgumentException if a channel value is out of range
+	 *	@throws		RuntimeException if color could not be allocated
+	 */
+	public function getColor( int $red, int $green, int $blue, int $alpha = 0 ): int
 	{
-		return imagecolorallocatealpha( $this->resource, $red, $green, $blue, $alpha );
+		if( $red < 0 || $red > 255 || $green < 0 || $green > 255 || $blue < 0 || $blue > 255 )
+			throw new InvalidArgumentException( 'Color channel values must be between 0 and 255' );
+		if( $alpha < 0 || $alpha > 127 )
+			throw new InvalidArgumentException( 'Alpha value must be between 0 and 127' );
+		$color	= imagecolorallocatealpha( $this->requireResource(), $red, $green, $blue, $alpha );
+		if( FALSE === $color )
+			throw new RuntimeException( 'Allocating color failed' );
+		return $color;
 	}
 
 	/**
@@ -200,6 +236,19 @@ class Image
 	 */
 	public function getResource(): ?GdImage
 	{
+		return $this->resource;
+	}
+
+	/**
+	 *	Returns inner image resource or throws an exception if no image has been created or loaded, yet.
+	 *	@access		public
+	 *	@return		GdImage
+	 *	@throws		RuntimeException	if no image resource is set
+	 */
+	public function requireResource(): GdImage
+	{
+		if( NULL === $this->resource )
+			throw new RuntimeException( 'No image resource set (neither created nor loaded)' );
 		return $this->resource;
 	}
 
@@ -273,8 +322,6 @@ class Image
 			throw new Exception( 'Image "'.$fileName.'" is not of a supported type' );
 		if( !$tolerateAnimatedGif && self::isAnimated( $fileName ) )
 			throw new RuntimeException( 'Animated GIFs are not supported' );
-		if( $this->resource )
-			imagedestroy( $this->resource );
 		$this->type		= $info[2];
 		$resource		= match( $this->type ){
 			IMAGETYPE_GIF	=> imagecreatefromgif( $fileName ),
@@ -282,6 +329,8 @@ class Image
 			IMAGETYPE_PNG	=> imagecreatefrompng( $fileName ),
 			default			=> throw new Exception( 'Image type "'.$info['mime'].'" is no supported, detected '.$info[2] ),
 		};
+		if( FALSE === $resource )
+			throw new RuntimeException( 'Image "'.$fileName.'" could not be loaded' );
 		$this->fileName	= $fileName;
 		$this->setResource( $resource );
 	}
@@ -317,13 +366,13 @@ class Image
 			throw new RuntimeException( 'No image file name set' );
 		switch( $type ){
 			case IMAGETYPE_GIF:
-				imagegif( $this->resource, $fileName );
+				imagegif( $this->requireResource(), $fileName );
 				break;
 			case IMAGETYPE_JPEG:
-				imagejpeg( $this->resource, $fileName, $this->quality );
+				imagejpeg( $this->requireResource(), $fileName, $this->quality );
 				break;
 			case IMAGETYPE_PNG:
-				imagepng( $this->resource, $fileName );
+				imagepng( $this->requireResource(), $fileName );
 				break;
 			default:
 				throw new Exception( 'Image type "'.$type.'" is no supported' );
@@ -337,7 +386,7 @@ class Image
 
 	public function setQuality( int $quality ): self
 	{
-		$this->quality = max( 0, min( 100, $quality ) );
+		$this->quality = $quality;
 		return $this;
 	}
 
@@ -350,8 +399,6 @@ class Image
 	 */
 	public function setResource( GdImage $resource, int $alpha = 0 ): self
 	{
-		if( $this->resource )
-			imagedestroy( $this->resource );
 
 		$this->resource	= $resource;
 		$this->width	= imagesx( $resource );
@@ -367,24 +414,25 @@ class Image
 		return $this;
 	}
 
+	/**
+	 *	Sets transparent color of image.
+	 *	@access		public
+	 *	@param		integer		$red		Red channel value (0-255)
+	 *	@param		integer		$green		Green channel value (0-255)
+	 *	@param		integer		$blue		Blue channel value (0-255)
+	 *	@param		integer		$alpha		Alpha channel value (0-127)
+	 *	@return		void
+	 *	@throws		InvalidArgumentException if a channel value is out of range
+	 *	@throws		RuntimeException if color could not be allocated
+	 */
 	public function setTransparentColor( int $red, int $green, int $blue, int $alpha = 0 ): void
 	{
-		$color	= imagecolorallocatealpha( $this->resource, $red, $green, $blue, $alpha );
-		imagecolortransparent( $this->resource, $color );
+		imagecolortransparent( $this->requireResource(), $this->getColor( $red, $green, $blue, $alpha ) );
 	}
 
 	public function setType( int $type ): self
 	{
-		//  only these types can be saved and displayed
-		if( !in_array( $type, [IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG], TRUE ) )
-			throw new InvalidArgumentException( 'Invalid type' );
 		$this->type	= $type;
-		if( $this->fileName ){
-			$baseName	= pathinfo( $this->fileName, PATHINFO_FILENAME );
-			$pathName	= pathinfo( $this->fileName, PATHINFO_DIRNAME );
-			$extension	= image_type_to_extension( $this->type );
-			$this->fileName	= $pathName.'/'.$baseName.$extension;
-		}
 		return $this;
 	}
 }
