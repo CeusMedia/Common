@@ -17,6 +17,8 @@ env:
   #  Development dependencies (ceus-media/database, cache, php-parser, doc-creator)
   #  still require ceus-media/common 1.1.*, see doc/Manual/guide/development.md.
   COMPOSER_ROOT_VERSION: 1.1.x-dev
+  #  Not needed in CI and not publicly available: ceus-media/doc-creator (only for composer dev:create-docs).
+  COMPOSER_SKIP_PACKAGES: ceus-media/doc-creator
   #  Image tests need gd, archive tests bz2 and zip, PDF tests imagick (skipped if missing).
   PHP_EXTENSIONS: bz2, curl, dom, exif, fileinfo, ftp, gd, iconv, imagick, json, pcntl, posix, simplexml, sockets, xml, xsl, zip, zlib
 
@@ -35,7 +37,9 @@ jobs:
           tools: composer:v2
 
       - name: Install dependencies
-        run: composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
+        run: |
+          composer remove --dev --no-update --no-interaction $COMPOSER_SKIP_PACKAGES
+          composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
 
       - name: Lint
         run: vendor/bin/parallel-lint src test tool -j 4
@@ -62,7 +66,9 @@ jobs:
           ini-values: zend.exception_ignore_args=Off, date.timezone=UTC
 
       - name: Install dependencies
-        run: composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
+        run: |
+          composer remove --dev --no-update --no-interaction $COMPOSER_SKIP_PACKAGES
+          composer update --no-interaction --no-progress --prefer-dist --ignore-platform-req=ext-imagick
 
       - name: PHPUnit
         run: vendor/bin/phpunit --configuration tool/config/phpunit10.xml --testsuite units --no-coverage --no-logging --display-skipped
@@ -87,6 +93,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          composer remove --dev --no-update --no-interaction $COMPOSER_SKIP_PACKAGES
           composer update --no-interaction --no-progress --prefer-dist --ignore-platform-reqs
           pip install -r tool/docs/requirements.txt
 
