@@ -1,0 +1,13 @@
+#  Keeps the GitHub Actions used by the workflows up to date.
+#  Composer dependencies are not covered: the library has no lock file.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: CI
