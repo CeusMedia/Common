@@ -230,6 +230,15 @@ class Folder extends AbstractNode
 	}
 
 	/**
+	 *	@param		string		$name
+	 *	@return		bool
+	 */
+	public function removeFile( string $name ): bool
+	{
+		return FS\File\Writer::delete( $this->pathName.'/'.$name );
+	}
+
+	/**
 	 *	@param		string		$targetPath
 	 *	@param		bool		$strict
 	 *	@return		bool

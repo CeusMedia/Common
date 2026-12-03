@@ -213,7 +213,11 @@ class File extends AbstractNode
 	public function getMimeType(): string
 	{
 		$this->check( TRUE );
-		if( function_exists( 'finfo_open' ) ){
+		if( function_exists( 'mime_content_type' ) ){
+			if( $mimeType = mime_content_type( $this->pathName ) )
+				return $mimeType;
+		}
+		else if( function_exists( 'finfo_open' ) ){
 			$magicFile	= ini_get( 'mime_magic.magicfile' ) ?: NULL;
 //			$magicFile	= str_replace( "\\", "/", $magicFile );
 //			$magicFile	= preg_replace( "@\.mime$@", "", $magicFile );
@@ -228,10 +232,7 @@ class File extends AbstractNode
 			$command	= 'file -b --mime-type '.escapeshellarg( $this->pathName );
 			return trim( (string) exec( $command ) );
 		}
-		else if( function_exists( 'mime_content_type' ) ){
-			if( $mimeType = mime_content_type( $this->pathName ) )
-				return $mimeType;
-		}
+
 		throw new MissingExtensionException( 'PHP extension Fileinfo is missing' );
 	}
 
