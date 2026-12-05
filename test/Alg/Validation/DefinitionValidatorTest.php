@@ -60,15 +60,14 @@ class DefinitionValidatorTest extends BaseCase
 	public function testConstruct()
 	{
 		$validator	= new DefinitionValidator();
-		ob_start();
-		var_dump( $validator );
-		$dump	= ob_get_clean();
+
+		$dump	= serialize( $validator );
 
 		$creation	= substr_count( $dump, "PredicateValidator" );
-		self::assertEquals( 1, $creation );
+		self::assertEquals( 1, $creation, 'PredicateValidator' );
 
 		$creation	= substr_count( $dump, "Predicates" );
-		self::assertEquals( 1, $creation );
+		self::assertEquals( 1, $creation, 'Predicates' );
 	}
 /*
 	public function testSetLabels()
