@@ -10,10 +10,7 @@ composer dev:install
 
 Use `composer dev:install` and `composer dev:update` instead of `composer install` and `composer update`:
 some development dependencies require this package themselves, so the scripts set
-`COMPOSER_ROOT_VERSION=1.1.x-dev`. This also applies to branch 1.2.x: the development
-dependencies (`ceus-media/database`, `ceus-media/cache`, `ceus-media/php-parser`,
-`ceus-media/doc-creator`) still require `ceus-media/common 1.1.*`. Switch to `1.2.x-dev`
-once they allow version 1.2.
+`COMPOSER_ROOT_VERSION=1.2.x-dev`.
 
 ## Tests and static analysis
 

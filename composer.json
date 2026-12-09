@@ -38,9 +38,9 @@
     "ext-xsl": "*",
     "ext-zip": "*",
     "ext-zlib": "*",
-    "ceus-media/database": "0.7.* | 0.7.x-dev",
-    "ceus-media/doc-creator": "1.1.* | 1.1.x-dev",
-    "ceus-media/php-parser": "0.5.* | 0.5.x-dev",
+    "ceus-media/database": "0.8.* | 0.8.x-dev",
+    "ceus-media/doc-creator": "1.2.* | 1.2.x-dev",
+    "ceus-media/php-parser": "0.6.* | 0.6.x-dev",
     "phpunit/phpunit": "^10.5",
     "phpstan/phpstan": "2.*",
     "phpstan/phpstan-strict-rules": "2.*",
@@ -86,10 +86,9 @@
       "@dev:phpunit-coverage",
       "@dev:create-docs"
     ],
-    "dev:install": "COMPOSER_ROOT_VERSION=1.1.x-dev composer install --ignore-platform-reqs --quiet",
-    "dev:update": "COMPOSER_ROOT_VERSION=1.1.x-dev composer update",
+    "dev:install": "COMPOSER_ROOT_VERSION=1.2.x-dev composer install --ignore-platform-reqs --quiet",
+    "dev:update": "COMPOSER_ROOT_VERSION=1.2.x-dev composer update",
     "dev:create-docs": [
-      "@dev:install",
       "php vendor/ceus-media/doc-creator/doc-creator.php --config-file=tool/config/doc-creator.xml"
     ],
     "dev:docs": [
@@ -97,7 +96,6 @@
       "tool/docs/docs.sh build"
     ],
     "dev:docs-api": [
-      "@dev:install",
       "php tool/docs/generate-api.php"
     ],
     "dev:docs-install": "tool/docs/docs.sh install",
