@@ -23,9 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  #  Development dependencies (ceus-media/database, cache, php-parser) still require
-  #  ceus-media/common 1.1.*, see doc/Manual/guide/development.md.
-  COMPOSER_ROOT_VERSION: 1.1.x-dev
+  #  Development dependencies require ceus-media/common 1.2.*, see doc/Manual/guide/development.md.
+  COMPOSER_ROOT_VERSION: 1.2.x-dev
 
 jobs:
   composer:

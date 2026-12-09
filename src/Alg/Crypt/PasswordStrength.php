@@ -77,7 +77,7 @@ class PasswordStrength
 		if( $length < $min )
 			$score	-= 100;
 		// Password Short
-		else if( $length >= $min && $length <= $min + 2 )
+		else if( $length <= $min + 2 )
 			$score += 6;
 		// Password Medium
 		else if( $length >= $min + 3 && $length <= $min + 4 )

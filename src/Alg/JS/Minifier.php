@@ -412,6 +412,7 @@ class Minifier
 	 * Get next char. If is ctrl character, translate to a space or newline.
 	 *
 	 * @uses get()
+	 * @phpstan-impure
 	 * @return string|null
 	 */
 	protected function peek(): ?string
