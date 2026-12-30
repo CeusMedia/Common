@@ -132,9 +132,9 @@ class Combiner
 				$content	= $this->reviseStyle( $content );
 				$this->statistics['numberFiles']	++;
 				$this->statistics['sizeOriginal']	+= strlen( $content );
-//			$depth	= substr
-				if( substr_count( $fileName, "/" ) )
-					$content	= preg_replace( "@(\.\./){1}([^\.])@i", "\\2", $content );
+				//  relative URLs in imported files are relative to their folder, so prepend it
+				if( str_contains( $fileName, "/" ) )
+					$content	= Relocator::prepend( $content, dirname( $fileName ).'/' );
 				$listImport[]	= "/*  --  ".$fileName."  --  */";
 				$listImport[]	= $content."\n";
 			}

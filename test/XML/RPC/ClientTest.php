@@ -8,6 +8,7 @@ namespace CeusMedia\CommonTest\XML\RPC;
 use CeusMedia\Common\XML\RPC\Client;
 use CeusMedia\CommonTest\BaseCase;
 use ReflectionMethod;
+use RuntimeException;
 
 /**
  *	TestUnit of XML\RPC\Client (without network).
@@ -47,7 +48,9 @@ class ClientTest extends BaseCase
 			.'<member><name>faultCode</name><value><int>4</int></value></member>'
 			.'<member><name>faultString</name><value><string>Too many parameters</string></value></member>'
 			.'</struct></value></fault></methodResponse>';
-		//  faults are not thrown in 1.0.x (from 1.2 on, a RuntimeException is thrown)
-		self::assertSame( [], $method->invoke( NULL, $xml ) );
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Too many parameters' );
+		$this->expectExceptionCode( 4 );
+		$method->invoke( NULL, $xml );
 	}
 }

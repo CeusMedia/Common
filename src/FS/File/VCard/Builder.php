@@ -125,8 +125,8 @@ class Builder
 
 	protected static function escape( string $value ): string
 	{
-		//  escape backslash, comma, semicolon, colon and line breaks (backslash and line breaks: RFC 2426, 4)
-		return str_replace( ['\\', ',', ';', ':', "\r\n", "\n"], ['\\\\', '\\,', '\\;', '\\:', '\\n', '\\n'], $value );
+		//  escape backslash, comma, semicolon and line breaks (RFC 2426, 4)
+		return str_replace( ['\\', ',', ';', "\r\n", "\n"], ['\\\\', '\\,', '\\;', '\\n', '\\n'], $value );
 	}
 
 	/**

@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Alg\Turing;
 
+use RuntimeException;
+
 /**
  *	Turing Machine with one tape.
  *	@category		Library
@@ -106,11 +108,12 @@ class Machine
 	 *	The machine halts in a final state or if no transition matches.
 	 *	@access		public
 	 *	@param		string		$input			Input written on tape
-	 *	@param		int			$maxSteps		Maximum number of steps, machine stops silently after these
+	 *	@param		int			$maxSteps		Maximum number of steps
 	 *	@param		bool		$verbose		Flag: print tape as HTML table row after each step
 	 *	@return		string
+	 *	@throws		RuntimeException			if maximum number of steps is exceeded
 	 */
-	public function run( string $input, int $maxSteps = 200, bool $verbose = FALSE ): string
+	public function run( string $input, int $maxSteps = 1000, bool $verbose = FALSE ): string
 	{
 		$this->state	= $this->start;
 		$this->pointer	= 0;
@@ -118,7 +121,7 @@ class Machine
 		$steps			= 0;
 		while( !in_array( $this->state, $this->finals ) ){
 			if( ++$steps > $maxSteps )
-				break;
+				throw new RuntimeException( 'Machine did not halt within '.$maxSteps.' steps' );
 			$current	= substr( $output, $this->pointer, 1 );
 			$found		= FALSE;
 			foreach( $this->transition as $trans ){

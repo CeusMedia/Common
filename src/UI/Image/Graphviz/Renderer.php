@@ -126,8 +126,8 @@ class Renderer
 	{
 		if( !$this->gvInstalled )
 			throw new RuntimeException( 'Missing graphViz' );
-#		if( !in_array( $type, ["ismap", "imap", "imap_np", "cmap", "cmapx", "cmapx_np"] ) )
-#			throw new OutOfBoundsException( 'Map type "'.$type.'" is unknown or not supported' );
+		if( 1 !== preg_match( '/^[a-z0-9_:]+$/iD', $type ) )
+			throw new OutOfBoundsException( 'Invalid output type "'.$type.'"' );
 		$tempFile	= tempnam( sys_get_temp_dir(), 'CMC_GV_' );
 		if( FALSE === $tempFile )
 			throw new RuntimeException( 'Creating temporary file failed' );

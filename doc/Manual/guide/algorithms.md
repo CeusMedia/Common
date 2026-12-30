@@ -414,7 +414,8 @@ SgmlTagReader::getTagData( '<a href="/home" class="nav">Home</a>' );
 ??? info "Turing machine"
 
     Transitions map a state and a read symbol to a new state, a symbol to write and a direction (`l`, `r` or `n`).
-    The machine halts in a final state, if no transition matches or after `$maxSteps` (default 200):
+    The machine halts in a final state or if no transition matches. After `$maxSteps` (default 1000), a
+    `RuntimeException` is thrown:
 
     ```php
     use CeusMedia\Common\Alg\Turing\Machine;

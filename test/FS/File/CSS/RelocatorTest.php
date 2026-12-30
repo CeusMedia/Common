@@ -48,6 +48,12 @@ class RelocatorTest extends BaseCase
 	{
 		self::assertSame( 'a { background: url(/THEME/IMG/A.PNG) }', UppercaseRelocator::prepend( 'a { background: url(img/a.png) }', '/theme/' ) );
 	}
+
+	public function testPrependKeepsFragmentsAndEmptyUrls(): void
+	{
+		$css	= "a { filter: url(#blur); background: url('') } b { background: url(img/a.png) }";
+		self::assertSame( "a { filter: url(#blur); background: url('') } b { background: url(sub/img/a.png) }", Relocator::prepend( $css, 'sub/' ) );
+	}
 }
 
 class UppercaseRelocator extends Relocator

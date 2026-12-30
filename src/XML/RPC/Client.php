@@ -36,6 +36,7 @@ use CeusMedia\Common\XML\ElementReader;
 use CeusMedia\Common\XML\Element;
 use Exception;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  *	Generates URL for Gravatar API.
@@ -86,7 +87,7 @@ class Client
 	 *	@param		bool		$preserveObjects	Flag: ...
 	 *	@return		mixed
 	 */
-	protected static function decodeXmlParameter( Element $node, bool $preserveObjects = FALSE )
+	protected static function decodeXmlParameter( Element $node, bool $preserveObjects = FALSE ): mixed
 	{
 		switch( $node->getName() ){
 			case 'struct':
@@ -177,11 +178,17 @@ class Client
 	 *	@param		string		$xml			Method XML-RPC
 	 *	@return		array
 	 *	@throws		Exception
+	 *	@throws		RuntimeException	if server responds with a fault
 	 */
 	static protected function parseResponse( string $xml ): array
 	{
 		$list		= [];
 		$response	= ElementReader::read( $xml );
+		if( isset( $response->fault ) ){
+			$fault	= self::decodeXmlValue( $response->fault->value );
+			$fault	= is_array( $fault ) ? $fault : [];
+			throw new RuntimeException( (string) ( $fault['faultString'] ?? 'XML-RPC fault' ), (int) ( $fault['faultCode'] ?? 0 ) );
+		}
 		if( isset( $response->params ) )
 			foreach( $response->params->param as $param )
 				$list[]	= self::decodeXmlValue( $param->value );

@@ -73,15 +73,16 @@ class Stack implements Countable, Renderable, \Stringable
 	}
 
 	/**
-	 *	Returns bottom Item.
+	 *	Returns bottom Item, which has been added first, without removing it.
 	 *	@access		public
 	 *	@return		mixed
+	 *	@throws		RuntimeException	if stack is empty
 	 */
 	public function bottom(): mixed
 	{
 		if( !count( $this->stack ) )
 			throw new RuntimeException( 'Stack is empty.' );
-		return array_shift( $this->stack );
+		return array_first( $this->stack );
 	}
 
 	/**
@@ -117,9 +118,10 @@ class Stack implements Countable, Renderable, \Stringable
 	}
 
 	/**
-	 *	Returns top Item of the Stack.
+	 *	Removes top Item of the Stack and returns it.
 	 *	@access		public
 	 *	@return		mixed
+	 *	@throws		RuntimeException	if stack is empty
 	 */
 	public function pop(): mixed
 	{
@@ -161,14 +163,15 @@ class Stack implements Countable, Renderable, \Stringable
 	}
 
 	/**
-	 *	Returns bottom Item.
+	 *	Returns top Item, which has been added last, without removing it.
 	 *	@access		public
 	 *	@return		mixed
+	 *	@throws		RuntimeException	if stack is empty
 	 */
 	public function top(): mixed
 	{
 		if( !count( $this->stack ) )
 			throw new RuntimeException( 'Stack is empty.' );
-		return array_pop( $this->stack );
+		return array_last( $this->stack );
 	}
 }

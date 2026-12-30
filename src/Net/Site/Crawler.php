@@ -341,7 +341,7 @@ class Crawler
 	 *	@param		integer		$number			Number of followed Page
 	 *	@return		void
 	 */
-	protected function handleVerbose( string $url, int $number )
+	protected function handleVerbose( string $url, int $number ): void
 	{
 		$speed	= UnitFormater::formatBytes( (float) $this->reader->getInfo( 'speed_download' ) );
 		remark( "[".$number."] ".$url." | ".$speed."/s" );
@@ -354,7 +354,7 @@ class Crawler
 	 *	@param		string|NULL		$content		HTML Content of Web Page
 	 *	@return		void
 	 */
-	protected function handleRecoveredLink( string $url, ?string $content = NULL )
+	protected function handleRecoveredLink( string $url, ?string $content = NULL ): void
 	{
 		$key	= base64_encode( $url );
 		if( array_key_exists( $key, $this->links ) ){

@@ -76,6 +76,8 @@ class StackTest extends BaseCase
 		$assertion	= 1;
 		$creation	= $this->stack->bottom();
 		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 3, $this->stack->count() );
+		self::assertEquals( 1, $this->stack->bottom() );
 	}
 
 	/**
@@ -86,10 +88,8 @@ class StackTest extends BaseCase
 	public function testBottomException()
 	{
 		$this->expectException( "RuntimeException" );
-		$this->stack->bottom();
-		$this->stack->bottom();
-		$this->stack->bottom();
-		$this->stack->bottom();
+		$stack	= new Stack();
+		$stack->bottom();
 	}
 
 	/**
@@ -211,6 +211,20 @@ class StackTest extends BaseCase
 		$assertion	= 3;
 		$creation	= $this->stack->top();
 		self::assertEquals( $assertion, $creation );
+		self::assertEquals( 3, $this->stack->count() );
+		self::assertEquals( 3, $this->stack->top() );
+	}
+
+	/**
+	 *	Tests Exception of Method 'top'.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testTopException()
+	{
+		$this->expectException( "RuntimeException" );
+		$stack	= new Stack();
+		$stack->top();
 	}
 
 	/**

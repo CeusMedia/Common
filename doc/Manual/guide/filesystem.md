@@ -328,8 +328,10 @@ trim values, remove a byte order mark and return all values as strings. Without 
 
 !!! warning "Simple CSV only"
     Files are read line by line (up to `CsvReader::$maxRowSize` = 4096 bytes), so values must not contain line breaks.
-    [`CSV\Writer`](../api/FS/File/CSV/Writer.md) only encloses values containing the separator and escapes quotes in
-    them with a backslash, which the reader keeps (`Say \"hi\"`). For full RFC 4180 data, use PHP's `fputcsv()`.
+    [`CSV\Writer`](../api/FS/File/CSV/Writer.md) writes RFC 4180: values containing the separator, quotes or line breaks
+    are enclosed in quotes and quotes are doubled. The reader takes a backslash as escape character, so it misreads
+    values having a backslash directly before a quote. To read such values or line breaks, use PHP's `fgetcsv()` with
+    an empty escape character.
 
 ## Log files
 
@@ -362,7 +364,7 @@ $latest	= JsonLogReader::read( 'logs/events.log', TRUE, 5 );   // newest 5 entri
     ```php
     use CeusMedia\Common\FS\File\Arc\Zip;
 
-    $zip	= new Zip( 'docs.zip' );                  // opened or created
+    $zip	= new Zip( 'docs.zip' );                  // opened or created, RuntimeException on failure
     $zip->addFile( 'docs/a.txt' );
     $zip->addFile( 'docs/b.txt', 'renamed.txt' );   // name inside the archive
     $zip->save();                                   // archive stays usable

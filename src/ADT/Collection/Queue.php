@@ -70,7 +70,7 @@ class Queue implements Countable, \Stringable
 	}
 
 	/**
-	 *	Returns last Item of the Queue.
+	 *	Returns last element of this queue without removing it.
 	 *	@access		public
 	 *	@return		mixed
 	 *	@throws		RuntimeException	if queue is empty
@@ -79,7 +79,7 @@ class Queue implements Countable, \Stringable
 	{
 		if( !count( $this->queue ) )
 			throw new RuntimeException( 'Queue is empty.' );
-		return array_pop( $this->queue );
+		return array_last( $this->queue );
 	}
 
 	/**
@@ -115,7 +115,7 @@ class Queue implements Countable, \Stringable
 	}
 
 	/**
-	 *	Returns next Item of the Queue.
+	 *	Removes next Item of the Queue and returns it.
 	 *	@access		public
 	 *	@return		mixed
 	 *	@throws		RuntimeException	if queue is empty
@@ -153,9 +153,12 @@ class Queue implements Countable, \Stringable
 	 *	Returns first element of this queue without removing it.
 	 *	@access		public
 	 *	@return		mixed
+	 *	@throws		RuntimeException	if queue is empty
 	 */
 	public function top(): mixed
 	{
-		return $this->pop();
+		if( !count( $this->queue ) )
+			throw new RuntimeException( 'Queue is empty.' );
+		return array_first( $this->queue );
 	}
 }

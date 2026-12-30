@@ -169,11 +169,14 @@ class Zip
 	 *	Opens (or creates) archive file.
 	 *	@access		protected
 	 *	@param		string		$fileName		Archive file name
-	 *	@return		bool
+	 *	@return		void
+	 *	@throws		RuntimeException			if archive file could not be opened
 	 */
-	protected function open( string $fileName ): bool
+	protected function open( string $fileName ): void
 	{
-		return TRUE === $this->archive->open( $fileName, ZipArchive::CREATE );
+		$result	= $this->archive->open( $fileName, ZipArchive::CREATE );
+		if( TRUE !== $result )
+			throw new RuntimeException( 'Opening archive "'.$fileName.'" failed: '.( static::$errors[(int) $result] ?? 'Error '.(int) $result ) );
 	}
 
 	public function index(): array

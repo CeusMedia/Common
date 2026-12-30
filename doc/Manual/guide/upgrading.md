@@ -5,7 +5,7 @@ This page lists the changes which may need changes in your code. All changes are
 
 ## From 1.1 to 1.2
 
-Version 1.2 requires **PHP 8.5** and uses its new language features. Most changes are invisible
+Version 1.2 requires **PHP 8.5** with the extension `mbstring` and uses its new language features. Most changes are invisible
 when you only call the library. You need to check your code mainly if you
 
 - **extend classes** of the library (constructors, constants, properties),
@@ -117,6 +117,26 @@ tags, like in browsers. Link labels are read as `textContent`.
 | `ADT\URL` | `getAbsoluteTo()` leaves the given reference URL unchanged – it was changed before. Cloned URLs have their own parts. | Remove own workarounds, e.g. cloning before the call. |
 | `Net\HTTP\Response`, `Net\HTTP\Header\Section` | Clones have their own header fields. | |
 | `Net\FTP\Writer` | `copyFile()` uses a temporary file in the system temp folder, not in the current working directory. | |
+| `ADT\Collection\Queue` | `top()` and `bottom()` return the first and last element without removing it – they removed it. | Use `pop()` to take the first element. |
+| `ADT\Collection\Stack` | `top()` and `bottom()` return the last and first added element without removing it – they removed it. | Use `pop()` to take the top element. There is no replacement for taking the bottom element. |
+| `FS\File\CSV\Writer` | Writes CSV as defined in RFC 4180: values with separator, quotes or line breaks are enclosed and quotes are doubled, also in headers. Quotes were escaped by backslash, quotes and line breaks alone were not enclosed. | Do not enclose or escape values yourself. |
+| `FS\File\Arc\Zip` | Throws a `RuntimeException` if the archive cannot be opened (e.g. not a ZIP file) – this was ignored. | Catch the exception. |
+| `FS\File\CSS\Combiner` | Relative URLs of files imported from subfolders are rewritten (`url(img/a.png)` in `sub/part.css` → `url(sub/img/a.png)`) – only a leading `../` was removed. | Remove own workarounds, e.g. URLs relative to the combined file. |
+| `FS\File\VCard\Builder`, `FS\File\VCard\Parser` | Colons are not escaped anymore. Types are read in lowercase (`WORK` → `work`). | Compare types in lowercase. |
+| `FS\File\ICal\Builder` | Separates parameters by semicolon (RFC 5545) instead of comma. | |
+| `FS\File\INI` | `remove()` returns `FALSE` if there is nothing to remove – it threw a `TypeError` for a missing section. | |
+| `FS\File\PHP\Test\Creator` | Rewritten for namespaced classes and PHPUnit 10. The constructor takes source and test namespaces and paths. | Check own templates and subclasses. |
+| `FS\Folder\SyntaxChecker` | Checks `*.php` files (was `*.php5`) and prints results in verbose mode only. | Set `SyntaxChecker::$phpExtension` for other extensions. |
+| `Alg\ColorConverter` | `html2rgb()` and `html2hsv()` throw an `InvalidArgumentException` for invalid colors – they returned `NULL` values. | Catch the exception. |
+| `Alg\Turing\Machine` | `run()` throws a `RuntimeException` after `$maxSteps` (default 1000, was 200) – it stopped silently. | |
+| `Net\API\Gravatar` | `getUrl()` returns a plain URL – it was HTML-escaped (`&amp;`). `renderImage()` still escapes it. | Escape the URL when using it in HTML. |
+| `Net\HTTP\Response\Compressor`, `Decompressor` | `deflate` uses the zlib format, as defined for HTTP – it was raw deflate data. `decompressResponse()` removes the header `Content-Encoding`. | Decompress with `gzuncompress()` instead of `gzinflate()`. |
+| `Net\HTTP\Sniffer\MimeType`, `Encoding` | Support wildcards, further parameters and MIME types with digits, dots and hyphens; compare case-insensitively. `text/html` does not match an allowed type `text` anymore. | |
+| `Net\XMPP\JID` | Rejects invalid JIDs like `a@b@c`, accepts a domain with resource. Missing node or resource is `NULL`, not `''`. | Check for `NULL`. |
+| `Net\Site\Crawler` | `handleVerbose()` and `handleRecoveredLink()` have the return type `void`. | Add the return type in subclasses. |
+| `UI\Image\Graphviz\Renderer` | `saveAsImage()` throws an `OutOfBoundsException` for invalid output types. | |
+| `XML\RPC\Client` | Throws a `RuntimeException` for fault responses – they were returned as empty list. | Catch the exception. |
+| `XML\DOM\UrlReader` | Accepts Atom and RDF feeds. | |
 | `Net\XMPP\XMPPHP\BOSH` | Removed – the class could not be used. | |
 | `UI\SVG\Chart` | Graph and legend are rendered once – they were duplicated. | Remove own workarounds. |
 | `Alg\Crypt\Caesar` | Keys outside -26..26 rotate correctly – they produced non-letters. | Texts encrypted with such keys can not be decrypted with 1.2. |

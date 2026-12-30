@@ -37,16 +37,15 @@ class ParserTest extends BaseCase
 		self::assertSame( 'div .x,a>b{margin:0 auto;border:1px solid red;}p{color:red}', Compressor::compressString( $css ) );
 	}
 
-	public function testCombineImportsFilesAfterEmptyComment(): void
+	public function testCombineRelocatesUrlsOfImportedFiles(): void
 	{
 		$path	= $this->createTempFolder();
 		mkdir( $path.'sub' );
 		file_put_contents( $path.'sub/part.css', "a { background: url(img/a.png) }\nb { background: url('../top.png') }\nc { background: url(/abs.png) }" );
 		$combined	= ( new Combiner() )->combineString( $path, "/**/ @import \"sub/part.css\";\nbody { margin: 0 }" );
 		$this->removeTempFolder();
-		//  URLs of imported files are not relocated in 1.0.x (only leading ../ is removed)
-		self::assertStringContainsString( 'url(img/a.png)', $combined );
-		self::assertStringContainsString( "url('top.png')", $combined );
+		self::assertStringContainsString( 'url(sub/img/a.png)', $combined );
+		self::assertStringContainsString( "url('sub/../top.png')", $combined );
 		self::assertStringContainsString( 'url(/abs.png)', $combined );
 		self::assertStringContainsString( 'body { margin: 0 }', $combined );
 	}

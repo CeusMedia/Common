@@ -26,11 +26,12 @@ class DecompressorTest extends BaseCase
 			self::assertNotSame( $content, $compressed );
 			self::assertSame( $content, Decompressor::decompressString( $compressed, $type ) );
 		}
+		//  HTTP deflate is zlib format
+		self::assertSame( $content, gzuncompress( Compressor::compressString( $content, 'deflate' ) ) );
 	}
 
-	public function testInflateZlibAndRawDeflate(): void
+	public function testInflateRawDeflate(): void
 	{
-		self::assertSame( 'zlib data', Decompressor::decompressString( (string) gzcompress( 'zlib data' ), 'deflate' ) );
 		self::assertSame( 'raw data', Decompressor::decompressString( (string) gzdeflate( 'raw data' ), 'deflate' ) );
 	}
 
@@ -41,6 +42,7 @@ class DecompressorTest extends BaseCase
 		$response->addHeaderPair( 'Content-Encoding', 'deflate, gzip' );
 		Decompressor::decompressResponse( $response );
 		self::assertSame( 'nested', $response->getBody() );
+		self::assertFalse( $response->hasHeader( 'Content-Encoding' ) );
 		self::assertSame( '6', $response->getHeader( 'Content-Length', TRUE )->getValue() );
 	}
 

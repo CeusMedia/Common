@@ -29,7 +29,8 @@ class ColorConverterTest extends BaseCase
 		self::assertEquals( [255, 0, 0], ColorConverter::hsv2rgb( [0, 100, 100] ) );
 		self::assertEquals( [30, 100, 100], ColorConverter::html2hsv( '#ff8000' ) );
 		self::assertEquals( [10, 200, 30], ColorConverter::xyz2rgb( ColorConverter::rgb2xyz( [10, 200, 30] ) ) );
-		self::assertSame( [NULL, NULL, NULL], ColorConverter::html2rgb( 'red' ) );
+		$this->expectException( InvalidArgumentException::class );
+		ColorConverter::html2rgb( 'red' );
 	}
 
 	public function testMetaTagsOnOneLine(): void

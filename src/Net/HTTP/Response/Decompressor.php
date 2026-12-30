@@ -66,6 +66,7 @@ class Decompressor
 		//  encodings are listed in order of application, so decode in reverse order
 		foreach( array_reverse( $encodings ) as $encoding )
 			$body	= static::decompressString( $body, $encoding );
+		$response->headers->removeByName( 'Content-Encoding' );
 		$response->setBody( $body );
 	}
 

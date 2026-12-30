@@ -323,4 +323,17 @@ class INITest extends BaseCase
 
 		unlink( $fileName.'.copy' );
 	}
+
+	/**
+	 *	Tests Method 'remove' with missing key or section.
+	 *	@access		public
+	 *	@return		void
+	 */
+	public function testRemoveMissing(): void
+	{
+		$plain		= new INI( $this->path.'plain.ini' );
+		self::assertFalse( $plain->remove( 'notExisting' ) );
+		$sections	= new INI( $this->path.'sections.ini', TRUE );
+		self::assertFalse( $sections->remove( 'key', 'notExisting' ) );
+	}
 }

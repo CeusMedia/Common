@@ -129,7 +129,7 @@ class BuilderTest extends BaseCase
 			if( $nr > 0 )
 				self::assertSame( ' ', $part[0] );
 		}
-		$expected	= 'DTSTART;TZID='.str_repeat( 'x', 90 ).',VALUE=DATE:'.$content;
+		$expected	= 'DTSTART;TZID='.str_repeat( 'x', 90 ).';VALUE=DATE:'.$content;
 		self::assertSame( $expected, str_replace( "\r\n ", '', $line ) );
 	}
 

@@ -174,7 +174,7 @@ class ParserTest extends BaseCase
 		$tree->addChild( $calendar );
 
 		$ical		= ( new Builder( "\r\n" ) )->build( $tree );
-		self::assertStringContainsString( 'DTSTART;TZID=Europe/Berlin,VALUE=DATE-TIME:20261102T100000', $ical );
+		self::assertStringContainsString( 'DTSTART;TZID=Europe/Berlin;VALUE=DATE-TIME:20261102T100000', $ical );
 		self::assertStringContainsString( 'ATTENDEE;CN="Doe, John":mailto:x@y.z', $ical );
 
 		$parsed		= ( new Parser( "\r\n" ) )->parse( 'root', $ical );

@@ -99,8 +99,7 @@ class Builder
 		}
 		$line	= strtoupper( $name );
 		if( [] !== $params )
-			//  parameters are separated by comma in 1.0.x (RFC 5545: semicolon, from 1.2 on)
-			$line	.= ";".implode( ",", $params );
+			$line	.= ";".implode( ";", $params );
 		$line	.= ":".$content;
 		return self::foldLine( $line );
 	}

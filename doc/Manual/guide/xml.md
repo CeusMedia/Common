@@ -513,7 +513,7 @@ $result	= $client->call( 'user.update', [(object) ['id' => 7, 'name' => 'Ada']] 
 | `object` | `struct` of its public properties – decoded as associative array |
 
 Values without type element are decoded as strings; `nil`, `i8` and `base64` are decoded as well. Fault
-responses are returned as empty list.
+responses throw a `RuntimeException` with the fault string as message and the fault code as code.
 
 ## XSL
 

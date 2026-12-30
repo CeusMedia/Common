@@ -443,5 +443,5 @@ use CeusMedia\Common\Net\API\Gravatar;
 
 $gravatar	= new Gravatar( 120 );							//  size in pixels
 echo $gravatar->renderImage( 'alice@example.com', ['alt' => 'Alice'] );
-$url		= $gravatar->getUrl( 'alice@example.com' );		//  HTML-escaped (&amp;)
+$url		= $gravatar->getUrl( 'alice@example.com' );		//  plain URL, not HTML-escaped
 ```

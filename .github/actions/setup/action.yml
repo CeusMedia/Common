@@ -7,7 +7,7 @@ inputs:
     default: '8.5'
   extensions:
     description: PHP extensions
-    default: bz2, curl, dom, exif, fileinfo, ftp, gd, iconv, imagick, json, pcntl, posix, simplexml, sockets, xml, xsl, zip, zlib
+    default: bz2, curl, dom, exif, fileinfo, ftp, gd, iconv, imagick, json, mbstring, pcntl, posix, simplexml, sockets, xml, xsl, zip, zlib
   coverage:
     description: Coverage driver (none, pcov, xdebug)
     default: none

@@ -9,6 +9,33 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ## [Unreleased]
 
+### Changed
+- Composer: `ext-mbstring` is required now (it was used without being declared).
+- Changes of behaviour from the refactoring branch (1.1.x-refactor), held back in 1.1.1, have been taken over (`Stack` has been changed in addition):
+- `ADT\Collection\Queue::top()` and `bottom()` return the first and last element without removing it, as documented (they removed the element before).
+- `ADT\Collection\Stack::top()` and `bottom()` return the last and first added element without removing it, like `Queue` (they removed the element before).
+- `Alg\ColorConverter::html2rgb()` and `html2hsv()` throw an `InvalidArgumentException` for invalid colors (returned `NULL` values before).
+- `Alg\Turing\Machine::run()` throws a `RuntimeException` after a maximum number of steps (default 1000; it stopped silently after 200 steps before).
+- `FS\File\Arc\Zip` throws a `RuntimeException` if the archive cannot be opened (e.g. not a ZIP file).
+- `FS\File\CSS\Combiner` rewrites relative URLs of imported files in subfolders using `FS\File\CSS\Relocator`.
+- `FS\File\CSV\Writer` writes CSV as defined in RFC 4180: values with separator, quotes or line breaks are enclosed in quotes and quotes are doubled, also in headers.
+- `FS\File\ICal\Builder` separates parameters by semicolon (RFC 5545).
+- `FS\File\PHP\Test\Creator` rewritten for namespaced classes and PHPUnit 10: the constructor takes source and test namespaces and paths, the base class is configurable via `setBaseClass()`. `test/create.php` works again.
+- `FS\File\VCard\Builder` no longer escapes colons (RFC 2426); `FS\File\VCard\Parser` lowercases types (`WORK` becomes `work`).
+- `FS\Folder\SyntaxChecker` checks `*.php` files by default (was `*.php5`) and prints results only in verbose mode.
+- `Net\API\Gravatar::getUrl()` returns a plain URL (it was HTML-escaped with `&amp;`); `renderImage()` still escapes it.
+- `Net\HTTP\Response\Compressor` uses the zlib format for `deflate`, as defined for HTTP (raw deflate data before). `Net\HTTP\Response\Decompressor` removes the `Content-Encoding` header after decompressing a response.
+- `Net\HTTP\Sniffer\MimeType` supports wildcards (`text/*`, `*/*`) and MIME types with digits, dots and hyphens; both MIME type and encoding sniffers ignore parameters other than `q` and compare case-insensitively.
+- `Net\Site\Crawler::handleVerbose()` and `handleRecoveredLink()` have the return type `void`.
+- `Net\XMPP\JID` rejects invalid JIDs like `a@b@c` (only the beginning was checked), accepts domain JIDs with resource and returns `NULL` instead of empty strings for missing node or resource.
+- `UI\Image\Graphviz\Renderer::saveAsImage()` throws an `OutOfBoundsException` for invalid output types.
+- `XML\DOM\UrlReader` accepts Atom and RDF feeds (`application/atom+xml`, `application/rdf+xml`).
+- `XML\RPC\Client` throws a `RuntimeException` for fault responses (they were returned as empty result).
+
+### Fixed
+- `FS\File\INI::remove()` failed with a `TypeError` for a missing section; it returns `FALSE` now.
+- `FS\File\CSS\Relocator` keeps fragment URLs like `url(#id)` and empty URLs.
+
 ## [1.2.0] - 2026-11-27
 
 ### Changed

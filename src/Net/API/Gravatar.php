@@ -111,7 +111,7 @@ class Gravatar
 	}
 
 	/**
-	 *	Returns URL of Gravatar image.
+	 *	Returns URL of Gravatar image (not HTML-escaped).
 	 *	@access		public
 	 *	@param		string		$email			Email address to get Gravatar image for
 	 *	@return		string		Gravatar URL
@@ -124,7 +124,7 @@ class Gravatar
 			'd'	=> $this->default,
 			'r'	=> $this->rate,
 		];
-		return $this->url.$hash.'?'.http_build_query( $query, '', '&amp;' );
+		return $this->url.$hash.'?'.http_build_query( $query, '', '&' );
 	}
 
 	public function listAddresses( string $email, #[\SensitiveParameter] string $password ): array

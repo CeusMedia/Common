@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace CeusMedia\Common\Alg;
 
+use InvalidArgumentException;
+
 /**
  *	Converter for Colors.
  *	@category		Library
@@ -182,14 +184,12 @@ class ColorConverter
 	public static function html2rgb( string $html ): array
 	{
 		//  supports leading hash and short notation, e.g. #F80
+		$color	= $html;
 		$html	= ltrim( trim( $html ), '#' );
 		if( 3 === strlen( $html ) )
 			$html	= $html[0].$html[0].$html[1].$html[1].$html[2].$html[2];
-		if( 1 !== preg_match( '/^[0-9a-f]{6}$/i', $html ) ){
-			//  invalid color: keep former behaviour (list of NULL values)
-			sscanf( $html, "%2X%2X%2X", $r, $g, $b );
-			return [$r, $g, $b];
-		}
+		if( 1 !== preg_match( '/^[0-9a-f]{6}$/i', $html ) )
+			throw new InvalidArgumentException( 'Invalid HTML color "'.$color.'"' );
 		return [(int) hexdec( substr( $html, 0, 2 ) ), (int) hexdec( substr( $html, 2, 2 ) ), (int) hexdec( substr( $html, 4, 2 ) )];
 	}
 

@@ -7,6 +7,7 @@ namespace CeusMedia\CommonTest\Alg\Turing;
 
 use CeusMedia\Common\Alg\Turing\Machine;
 use CeusMedia\CommonTest\BaseCase;
+use RuntimeException;
 
 /**
  *	TestUnit of Alg\Turing\Machine.
@@ -36,10 +37,11 @@ class MachineTest extends BaseCase
 		self::assertSame( '11', $machine->run( '1' ) );
 	}
 
-	public function testEndlessLoopStops(): void
+	public function testEndlessLoopException(): void
 	{
 		$transitions	= [[['q0', '#'], ['q0', '#', 'r']]];
 		$machine	= new Machine( ['q0', 'f'], ['#'], $transitions, 'q0', '#', ['f'] );
-		self::assertSame( '', $machine->run( '', 50 ) );
+		$this->expectException( RuntimeException::class );
+		$machine->run( '', 50 );
 	}
 }

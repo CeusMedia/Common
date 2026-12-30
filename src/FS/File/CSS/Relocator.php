@@ -217,8 +217,10 @@ class Relocator
 				: substr($m[1], 1, strlen($m[1]) - 2);
 		}
 		// analyze URI
-		// root-relative
-		if ('/' !== $uri[0]
+		// empty or fragment only (e.g. SVG filter)
+		if ('' !== $uri && '#' !== $uri[0]
+			// root-relative
+			&& '/' !== $uri[0]
 			// protocol (non-data)
 			&& !str_contains($uri, '//')
 			// data protocol

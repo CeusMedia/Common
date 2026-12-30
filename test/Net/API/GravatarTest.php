@@ -18,4 +18,13 @@ class GravatarTest extends BaseCase
 		$hash		= md5( 'user@example.org' );
 		self::assertStringContainsString( '/'.$hash.'?', $gravatar->getUrl( '  User@Example.ORG ' ) );
 	}
+
+	public function testGetUrlIsNotEscapedButRenderedImageIs(): void
+	{
+		$gravatar	= new Gravatar( 40, 'pg', 'identicon' );
+		self::assertStringEndsWith( '?s=40&d=identicon&r=pg', $gravatar->getUrl( 'user@example.org' ) );
+		$html		= $gravatar->renderImage( 'user@example.org' );
+		self::assertStringContainsString( '?s=40&amp;d=identicon&amp;r=pg"', $html );
+		self::assertStringNotContainsString( '&amp;amp;', $html );
+	}
 }

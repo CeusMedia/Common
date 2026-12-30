@@ -32,7 +32,6 @@ declare(strict_types=1);
 namespace CeusMedia\Common\ADT\JSON;
 
 use InvalidArgumentException;
-use JsonException;
 
 /**
  *	Formats JSON String.
@@ -65,15 +64,8 @@ class Pretty
 		$indentLevel	= 0;
 		$inString		= FALSE;
 
-		if( $validateSource ){
-			//  json_validate() is available from PHP 8.3 on
-			try{
-				json_decode( $json, FALSE, 512, JSON_THROW_ON_ERROR );
-			}
-			catch( JsonException $e ){
-				throw new InvalidArgumentException( 'JSON String is not valid.', 0, $e );
-			}
-		}
+		if( $validateSource && !json_validate( $json ) )
+			throw new InvalidArgumentException( 'JSON String is not valid.' );
 		$escaped		= FALSE;
 
 		$len	= strlen( $json );

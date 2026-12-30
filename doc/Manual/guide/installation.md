@@ -6,7 +6,8 @@
 |-------------|---------|
 | PHP **8.5** or newer | |
 | `psr/simple-cache` | installed by Composer automatically |
-| PHP extensions | only for the classes needing them, see below |
+| PHP extension `mbstring` | required |
+| other PHP extensions | only for the classes needing them, see below |
 
 ## Composer
 
@@ -31,7 +32,7 @@ see [Core](core.md).
 
 ## Optional extensions
 
-Most classes only need PHP itself. Some depend on extensions, which Composer lists as suggestions:
+Most classes only need PHP and `mbstring`. Some depend on extensions, which Composer lists as suggestions:
 
 | Extension | Needed by |
 |-----------|-----------|

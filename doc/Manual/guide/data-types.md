@@ -98,9 +98,15 @@ count( $jobs );                             // 2
 The lowest number is dequeued first – think of priority 1 as "first". Taking from an empty queue or stack
 throws a `RuntimeException` (`OutOfBoundsException` for the priority queue); check `isEmpty()` or `count()` before.
 
-!!! warning "`top()` and `bottom()` remove items"
-    In 1.1, `top()` and `bottom()` of `Queue` and `Stack` do not just peek, but *remove* the returned item –
-    `Queue::top()` works like `pop()`. Use `toArray()` to look at items without removing them.
+`top()` and `bottom()` look at an item without removing it:
+
+| Class | `top()` | `bottom()` | `pop()` |
+|-------|---------|------------|---------|
+| `Queue` | first added, next to take | last added | takes the first added |
+| `Stack` | last added, next to take | first added | takes the last added |
+
+!!! note "Changed in 1.2"
+    Until 1.1, `top()` and `bottom()` of both classes *removed* the returned item. Use `pop()` to take an item.
 
 [`ADT\Collection\SectionList`](../api/ADT/Collection/SectionList.md) groups entries in named sections:
 

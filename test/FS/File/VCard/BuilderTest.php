@@ -49,6 +49,14 @@ class BuilderTest extends BaseCase
 		$card	= Parser::parse( $string );
 		self::assertSame( 'John Doe', $card->getFormattedName() );
 		self::assertSame( 'Doe', $card->getNameFields()['familyName'] );
-		self::assertSame( ['+49 30 1234' => ['WORK', 'VOICE']], $card->getPhones() );
+		self::assertSame( ['+49 30 1234' => ['work', 'voice']], $card->getPhones() );
+	}
+
+	public function testColonsAreNotEscapedButStillReadIfEscaped(): void
+	{
+		$card	= new VCard();
+		$card->setFormattedName( 'Team: A' );
+		self::assertStringContainsString( 'FN:Team: A', Builder::build( $card ) );
+		self::assertSame( 'Team: A', Parser::parse( "BEGIN:VCARD\nFN:Team\\: A\nEND:VCARD" )->getFormattedName() );
 	}
 }

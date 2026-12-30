@@ -32,7 +32,7 @@ Built for PHP 8.5: strict types, typed properties, parameter and return types th
 composer require ceus-media/common
 ```
 
-Requires **PHP 8.5+** and [PSR-16 Simple Cache](https://www.php-fig.org/psr/psr-16/).
+Requires **PHP 8.5+** with the extension `mbstring` and [PSR-16 Simple Cache](https://www.php-fig.org/psr/psr-16/).
 
 ## Quick Start
 
@@ -248,7 +248,7 @@ The codebase is maintained with strict static analysis and automated tooling:
 
 - **PHPStan Level 8** — all 423 analysed source files pass with zero errors, without baseline
 - **Rector** — automated code modernization rules applied
-- **PHPUnit** — 1,672 tests in 220 test files
+- **PHPUnit** — 1,695 tests in 226 test files
 - **PHP Parallel Lint** — syntax validation across the entire codebase
 
 ## Development

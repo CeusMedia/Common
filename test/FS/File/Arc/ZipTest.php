@@ -8,6 +8,7 @@ namespace CeusMedia\CommonTest\FS\File\Arc;
 use CeusMedia\Common\FS\File\Arc\Zip;
 use CeusMedia\CommonTest\BaseCase;
 use CeusMedia\CommonTest\FS\TempFolderTrait;
+use RuntimeException;
 use ZipArchive;
 
 /**
@@ -55,6 +56,13 @@ class ZipTest extends BaseCase
 		self::assertTrue( $zip->save( $this->tempPath.'copy.zip' ) );
 		self::assertSame( ['a.txt', 'b.txt'], $this->listEntries( $this->tempPath.'copy.zip' ) );
 		self::assertSame( ['a.txt'], $this->listEntries( $this->tempPath.'test.zip' ) );
+	}
+
+	public function testOpenInvalidException(): void
+	{
+		file_put_contents( $this->tempPath.'invalid.zip', 'no zip' );
+		$this->expectException( RuntimeException::class );
+		new Zip( $this->tempPath.'invalid.zip' );
 	}
 
 	protected function listEntries( string $fileName ): array

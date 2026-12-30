@@ -18,6 +18,7 @@
   },
   "require": {
     "php": "^8.5",
+    "ext-mbstring": "*",
     "psr/simple-cache": "^3.0"
   },
   "require-dev": {

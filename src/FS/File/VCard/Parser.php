@@ -107,7 +107,7 @@ class Parser
 			$values	= explode( ',', $parts1[1] ?? $parts1[0] );
 			foreach( $values as $value )
 				if( '' !== trim( $value ) )
-					$list[]	= trim( $value );
+					$list[]	= strtolower( trim( $value ) );
 		}
 		return $list;
 	}
