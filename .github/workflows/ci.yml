@@ -6,11 +6,6 @@ on:
     paths-ignore: ['.idea/**']
   pull_request:
   workflow_dispatch:
-    inputs:
-      deploy-docs:
-        description: Publish the documentation on GitHub Pages
-        type: boolean
-        default: false
   schedule:
     #  weekly, as development dependencies are not locked and may change
     - cron: '17 4 * * 1'
@@ -176,22 +171,3 @@ jobs:
         with:
           path: doc/Site
           retention-days: 7
-
-  #  manual only: Actions → CI → Run workflow → "Publish the documentation on GitHub Pages"
-  #  requires Settings → Pages → Source: GitHub Actions
-  deploy-docs:
-    name: Publish documentation
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy-docs }}
-    needs: [lint, phpstan, test, docs]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

@@ -2,6 +2,8 @@ name: Release
 
 #  Creates a GitHub release for a pushed version tag (like 1.2.0),
 #  with the notes of the matching section in CHANGELOG.md.
+#  Afterwards, publishes the documentation on GitHub Pages, if the tag is the latest stable version.
+#  Requires Settings → Pages → Source: GitHub Actions
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+*']
@@ -45,3 +47,72 @@ jobs:
           flags=()
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag "${flags[@]}"
+
+  docs:
+    name: Build documentation
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      #  same as in ci.yml
+      COMPOSER_ROOT_VERSION: 1.2.x-dev
+    outputs:
+      latest: ${{ steps.version.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v5
+
+      #  a later release of an older branch or a pre-release must not replace the documentation
+      - name: Check for latest stable version
+        id: version
+        run: |
+          latest=$(git ls-remote --tags --refs origin | sed 's#.*refs/tags/##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$latest" = "$GITHUB_REF_NAME" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Documentation is not published, latest stable version is $latest"
+          fi
+
+      - uses: ./.github/actions/setup
+        if: ${{ steps.version.outputs.latest == 'true' }}
+
+      - uses: actions/setup-python@v6
+        if: ${{ steps.version.outputs.latest == 'true' }}
+        with:
+          python-version: '3.13'
+
+      - name: Build documentation (strict)
+        if: ${{ steps.version.outputs.latest == 'true' }}
+        run: |
+          pip install -r tool/docs/requirements.txt
+          php tool/docs/generate-api.php
+          tool/docs/docs.sh build
+
+      - name: Upload documentation
+        if: ${{ steps.version.outputs.latest == 'true' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: doc/Site
+          retention-days: 7
+
+  deploy-docs:
+    name: Publish documentation
+    needs: docs
+    if: ${{ needs.docs.outputs.latest == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    #  not "github-pages", since GitHub restricts that one to the default branch, which would refuse tags
+    environment:
+      name: documentation
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

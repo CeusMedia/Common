@@ -21,6 +21,7 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ### Added
 - `Net\S3\Client::isNestedWith()` checks whether the prefix of one client is located within the prefix of another one.
+- Documentation is published on GitHub Pages with each release of the latest stable version.
 
 ## [1.2.0] - 2026-12-30
 
