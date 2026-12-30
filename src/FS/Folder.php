@@ -111,12 +111,12 @@ class Folder extends AbstractNode
 	/**
 	 *	@param		string		$pathName
 	 *	@param		string|NULL	$content
-	 *	@param		int			$mode
+	 *	@param		int|NULL	$mode		File permissions as octal (e.g. 0640), default: NULL (system default by umask)
 	 *	@param		bool		$strict
 	 *	@return		File
 	 *	@throws		IOException
 	 */
-	public function createFile( string $pathName, ?string $content = NULL, int $mode = 0777, bool $strict = TRUE ): File
+	public function createFile( string $pathName, ?string $content = NULL, ?int $mode = NULL, bool $strict = TRUE ): File
 	{
 		$file	= new File( $this->pathName.'/'.$pathName );
 		$file->create( $mode, $strict );

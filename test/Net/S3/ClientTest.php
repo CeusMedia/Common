@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 namespace CeusMedia\CommonTest\Net\S3;
 
 use CeusMedia\Common\Net\S3\Client;
+use CeusMedia\Common\Net\S3\Connection;
 use CeusMedia\Common\Net\S3\Item;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -93,5 +94,19 @@ XML;
 
 		$this->expectException( RuntimeException::class );
 		$client->list();
+	}
+
+	public function testIsNestedWith(): void
+	{
+		$create	= static fn( string $prefix, string $bucket = 'bucket', string $endpoint = 'https://s3.example.test' ) =>
+			new Client( new Connection( $endpoint, $bucket, 'key', 'secret' ), $prefix );
+
+		self::assertTrue( $create( 'a' )->isNestedWith( $create( '' ) ) );
+		self::assertTrue( $create( '' )->isNestedWith( $create( 'a' ) ) );
+		self::assertTrue( $create( 'a/b' )->isNestedWith( $create( 'a', endpoint: 'https://S3.example.test/' ) ) );
+		self::assertFalse( $create( 'a' )->isNestedWith( $create( 'a' ) ) );
+		self::assertFalse( $create( 'a' )->isNestedWith( $create( 'ab' ) ) );
+		self::assertFalse( $create( 'a' )->isNestedWith( $create( '', 'other' ) ) );
+		self::assertFalse( $create( 'a' )->isNestedWith( $create( '', endpoint: 'https://s3.example.org' ) ) );
 	}
 }

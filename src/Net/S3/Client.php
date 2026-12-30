@@ -161,6 +161,24 @@ class Client
 	}
 
 	/**
+	 *	Checks whether one client's prefix is located within the other one's, in the same bucket and service.
+	 *	Clients with identical prefix address the same objects and are not meant.
+	 *
+	 *	@param		Client		$client		Client to compare with
+	 *	@return		bool		Whether one client addresses a part of the other one's objects
+	 */
+	public function isNestedWith( Client $client ): bool
+	{
+		if( $this->prefix === $client->prefix )
+			return FALSE;
+		if( $this->connection->getBucket() !== $client->connection->getBucket() )
+			return FALSE;
+		if( strtolower( $this->connection->getEndpoint() ) !== strtolower( $client->connection->getEndpoint() ) )
+			return FALSE;
+		return str_starts_with( $this->prefix, $client->prefix ) || str_starts_with( $client->prefix, $this->prefix );
+	}
+
+	/**
 	 *	Stores an object's contents beneath this client's prefix.
 	 *
 	 *	@param		string		$key			Object key relative to the configured prefix

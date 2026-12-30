@@ -30,17 +30,19 @@ declare(strict_types=1);
 namespace CeusMedia\Common\Net\S3;
 
 use CeusMedia\Common\Exception\IO as IOException;
-use CeusMedia\Common\FS;
 use CeusMedia\Common\FS\File;
 use CeusMedia\Common\FS\File\Writer as FileWriter;
 use CeusMedia\Common\FS\Folder;
 use CeusMedia\Common\Net\S3\Sync\Difference;
+use FilesystemIterator;
 use InvalidArgumentException;
 use RuntimeException;
+use SplFileInfo;
 
 /**
  *	Compares two local folders or S3 prefixes and applies the resulting changes to the target.
  *	Both endpoints must be set with `setSource()` and `setTarget()` before synchronization.
+ *	Local folders are read recursively. The target becomes a mirror of the source, so files missing in the source are removed.
  *	@category		Library
  *	@package		CeusMedia_Common_Net_S3
  *	@author			Christian Würker <christian.wuerker@ceusmedia.de>
@@ -61,13 +63,17 @@ class Sync
 	 *	@return		Difference			Object keys to add, remove, or update
 	 *	@throws		RuntimeException	If an S3 listing cannot be read or parsed
 	 *	@throws		IOException			If a local folder cannot be read
+	 *	@throws		RuntimeException	If the local source contains a linked folder or broken link
+	 *	@throws		InvalidArgumentException	If one local folder or S3 prefix is located within the other
 	 */
 	public function getDifference(): Difference
 	{
+		$this->assertSeparateEndpoints();
+
 		if( $this->source instanceof Client )
 			$sourceList	= static::getItemsFromS3( $this->source );
 		else
-			$sourceList	= static::getItemsFromFolder( $this->source );
+			$sourceList	= static::getItemsFromFolder( $this->source, TRUE );
 
 		if( $this->target instanceof Client )
 			$targetList	= static::getItemsFromS3( $this->target );
@@ -117,8 +123,12 @@ class Sync
 
 			if( $this->target instanceof Client )
 				$this->target->put( $fileName, $content, $contentType );
-			else
+			else{
+				$parentPath	= dirname( $fileName );
+				if( '.' !== $parentPath )
+					$this->target->getFolder( $parentPath )->create( 0777, FALSE );
 				$this->target->createFile( $fileName, $content );
+			}
 		}
 
 		foreach( $difference->update as $fileName ){
@@ -194,19 +204,37 @@ class Sync
 
 
 	/**
-	 *	Builds a filename-to-modification-time map for the direct files in a local folder.
+	 *	Builds a path-to-modification-time map for all files in a local folder and its subfolders.
+	 *	Linked folders are not followed. In strict mode, linked folders and broken links are refused, since
+	 *	leaving them out of the source would remove their files from the target.
 	 *
 	 *	@param		Folder|string	$folder	Folder instance or local folder path to scan
-	 *	@return		array<int|string, int|null>	Modification times keyed by filename
+	 *	@param		bool			$strict	Flag: refuse linked folders and broken links instead of skipping them
+	 *	@return		array<int|string, int|null>	Modification times keyed by path relative to the folder
+	 *	@throws		RuntimeException	If a linked folder or broken link is found in strict mode
+	 *	@throws		IOException			If the folder is not existing
 	 */
-	protected static function getItemsFromFolder( Folder|string $folder ): array
+	protected static function getItemsFromFolder( Folder|string $folder, bool $strict = FALSE ): array
 	{
 		$items		= [];
 		$resource	= is_string( $folder ) ? new Folder( $folder ) : $folder;
+		$resource->exists( TRUE );
 
-		/**	@var		File	$file */
-		foreach( $resource->index( FS::TYPE_FILE )->getAll() as $file )
-			$items[$file->getName()]	= $file->getTime();
+		foreach( new FilesystemIterator( $resource->getPathName(), FilesystemIterator::SKIP_DOTS ) as $entry ){
+			/**	@var		SplFileInfo	$entry */
+			$name	= $entry->getFilename();
+			if( $entry->isFile() )
+				$items[$name]	= ( new File( $entry->getPathname() ) )->getTime();
+			else if( $entry->isLink() ){
+				if( $strict )
+					throw new RuntimeException( 'Linked folders and broken links cannot be synchronized: '.$entry->getPathname() );
+			}
+			else if( $entry->isDir() ){
+				foreach( static::getItemsFromFolder( $entry->getPathname(), $strict ) as $key => $time )
+					$items[$name.'/'.$key]	= $time;
+			}
+		}
+		ksort( $items );
 		return $items;
 	}
 
@@ -229,6 +257,28 @@ class Sync
 			$items[$item->key]	= $lastModified;
 		}
 		return $items;
+	}
+
+	/**
+	 *	Ensures that no local folder or S3 prefix is located within the other one.
+	 *	Otherwise, copies would be nested deeper each time or the source would be removed as part of the target.
+	 *
+	 *	@throws		InvalidArgumentException	If one local folder or S3 prefix is located within the other
+	 */
+	private function assertSeparateEndpoints(): void
+	{
+		if( $this->source instanceof Client && $this->target instanceof Client && $this->source->isNestedWith( $this->target ) )
+			throw new InvalidArgumentException( 'Source and target prefix must not be located within each other.' );
+		if( !$this->source instanceof Folder || !$this->target instanceof Folder )
+			return;
+		$source	= realpath( $this->source->getPathName() );
+		$target	= realpath( $this->target->getPathName() );
+		if( FALSE === $source || FALSE === $target || $source === $target )
+			return;
+		$source	= rtrim( $source, DIRECTORY_SEPARATOR ).DIRECTORY_SEPARATOR;
+		$target	= rtrim( $target, DIRECTORY_SEPARATOR ).DIRECTORY_SEPARATOR;
+		if( str_starts_with( $source, $target ) || str_starts_with( $target, $source ) )
+			throw new InvalidArgumentException( 'Source and target folder must not be located within each other.' );
 	}
 
 	/**

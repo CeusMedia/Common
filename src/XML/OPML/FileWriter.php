@@ -70,7 +70,7 @@ class FileWriter
 	{
 		$builder	= new Builder();
 		$xml		= $builder->build( $tree, $encoding );
-		$file		= new RawFileWriter( $fileName, 0777 );
+		$file		= new RawFileWriter( $fileName, 0644 );
 		return $file->writeString( $xml );
 	}
 

@@ -9,6 +9,19 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ## [Unreleased]
 
+### Fixed
+- `Net\S3\Sync` reads local folders recursively. Before, only files directly in the folder were read, so synchronizing to S3 **removed objects** in "subfolders" of the target, even if the files existed locally.
+- `Net\S3\Sync` creates missing subfolders in a local target; it failed with an `IO` exception before.
+- New files are no longer writable for everyone: `FS\Folder::createFile()` uses the system default by umask, `Net\Site\MapWriter` and `XML\OPML\FileWriter` use `0644`. They were created with `0777` (`MapWriter::write()`: `0755`) since 1.2.0 applies permission modes. Files created with 1.2.0 keep their permissions, please check them.
+
+### Changed
+- `Net\S3\Sync`: as local targets are read recursively too, files in their subfolders are removed if they are missing in the source.
+- `Net\S3\Sync` refuses local sources with linked folders or broken links, and local folders or S3 prefixes of the same bucket located within each other, before anything is changed.
+- `FS\Folder::createFile()`: parameter `$mode` is `?int` with default `NULL` (was `int`). Subclasses overriding the method have to adjust the signature.
+
+### Added
+- `Net\S3\Client::isNestedWith()` checks whether the prefix of one client is located within the prefix of another one.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

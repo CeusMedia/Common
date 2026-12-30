@@ -45,6 +45,21 @@ class FolderTest extends BaseCase
 		self::assertFalse( $folder->has( 'sub', FS::TYPE_FILE ) );
 	}
 
+	public function testCreateFileMode(): void
+	{
+		$folder	= new Folder( $this->tempPath.'root', TRUE );
+		$umask	= umask( 0027 );
+		try{
+			$default	= $folder->createFile( 'default.txt', 'x' );
+			$custom		= $folder->createFile( 'custom.txt', 'x', 0600 );
+		}
+		finally{
+			umask( $umask );
+		}
+		self::assertSame( 0640, fileperms( $default->getPathName() ) & 0777 );
+		self::assertSame( 0600, fileperms( $custom->getPathName() ) & 0777 );
+	}
+
 	public function testCreateFailsException(): void
 	{
 		file_put_contents( $this->tempPath.'file', 'x' );

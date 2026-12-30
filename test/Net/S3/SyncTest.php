@@ -101,6 +101,107 @@ class SyncTest extends TestCase
 		$sync->getDifference();
 	}
 
+	public function testSyncToS3KeepsObjectsOfLocalSubfolders(): void
+	{
+		mkdir( $this->root.'/source/sub/deep', 0777, TRUE );
+		file_put_contents( $this->root.'/source/sub/kept.txt', 'kept' );
+		file_put_contents( $this->root.'/source/sub/deep/new.txt', 'new' );
+		$connection	= new FakeConnection( [$this->createListing( ['sub/kept.txt', 'sub/gone.txt'] )] );
+
+		$difference	= (new Sync())
+			->setSource( $this->root.'/source' )
+			->setTarget( new Client( $connection ) )
+			->sync();
+
+		self::assertSame( ['sub/deep/new.txt'], $difference->add );
+		self::assertSame( ['sub/gone.txt'], $difference->remove );
+		self::assertSame( [], $difference->update );
+		$requests	= array_map( static fn( array $request ) => $request['method'].' '.$request['key'], $connection->requests );
+		self::assertSame( ['GET ', 'PUT sub/deep/new.txt', 'DELETE sub/gone.txt'], $requests );
+	}
+
+	public function testSyncFromS3CreatesLocalSubfolders(): void
+	{
+		$listing	= $this->createListing( ['sub/deep/a.txt', 'sub/deep/b.txt'] );
+		$sync		= (new Sync())
+			->setSource( new Client( new FakeConnection( [$listing, 'content a', 'content b', $listing] ) ) )
+			->setTarget( $this->root.'/target' );
+
+		$sync->sync();
+		self::assertSame( 'content a', file_get_contents( $this->root.'/target/sub/deep/a.txt' ) );
+		self::assertSame( 'content b', file_get_contents( $this->root.'/target/sub/deep/b.txt' ) );
+
+		touch( $this->root.'/target/sub/deep/a.txt', 2000000000 );
+		touch( $this->root.'/target/sub/deep/b.txt', 2000000000 );
+		self::assertFalse( $sync->getDifference()->has() );
+	}
+
+	public function testLinkedFolderInSourceIsRefusedBeforeChangingTarget(): void
+	{
+		mkdir( $this->root.'/outside' );
+		symlink( $this->root.'/outside', $this->root.'/source/linked' );
+		$connection	= new FakeConnection( [$this->createListing( ['linked/a.txt'] )] );
+		$sync		= (new Sync())->setSource( $this->root.'/source' )->setTarget( new Client( $connection ) );
+
+		try{
+			$sync->sync();
+			self::fail( 'No exception has been thrown' );
+		}
+		catch( RuntimeException $e ){
+			self::assertStringContainsString( 'Linked folders', $e->getMessage() );
+		}
+		self::assertSame( [], $connection->requests );
+	}
+
+	public function testLinkedFolderInTargetIsNotTouched(): void
+	{
+		mkdir( $this->root.'/outside' );
+		file_put_contents( $this->root.'/outside/a.txt', 'untouched' );
+		symlink( $this->root.'/outside', $this->root.'/target/linked' );
+
+		$difference	= (new Sync())->setSource( $this->root.'/source' )->setTarget( $this->root.'/target' )->sync();
+
+		self::assertFalse( $difference->has() );
+		self::assertFileExists( $this->root.'/outside/a.txt' );
+	}
+
+	public function testNestedFoldersAreRefused(): void
+	{
+		mkdir( $this->root.'/source/sub' );
+		foreach( [['/source', '/source/sub'], ['/source/sub', '/source']] as [$source, $target] ){
+			try{
+				(new Sync())->setSource( $this->root.$source )->setTarget( $this->root.$target )->sync();
+				self::fail( 'No exception has been thrown' );
+			}
+			catch( InvalidArgumentException $e ){
+				self::assertStringContainsString( 'within each other', $e->getMessage() );
+			}
+		}
+	}
+
+	public function testNestedPrefixesAreRefusedBeforeAnyRequest(): void
+	{
+		foreach( [['a', ''], ['', 'a'], ['a/b', 'a']] as [$source, $target] ){
+			$connection	= new FakeConnection();
+			try{
+				(new Sync())->setSource( new Client( $connection, $source ) )->setTarget( new Client( $connection, $target ) )->sync();
+				self::fail( 'No exception has been thrown' );
+			}
+			catch( InvalidArgumentException $e ){
+				self::assertStringContainsString( 'within each other', $e->getMessage() );
+			}
+			self::assertSame( [], $connection->requests );
+		}
+	}
+
+	private function createListing( array $keys ): string
+	{
+		$contents	= '';
+		foreach( $keys as $key )
+			$contents	.= '<Contents><Key>'.$key.'</Key><Size>1</Size><LastModified>2030-01-01T00:00:00Z</LastModified><ETag>etag</ETag></Contents>';
+		return '<ListBucketResult><IsTruncated>false</IsTruncated>'.$contents.'</ListBucketResult>';
+	}
+
 	private function removeDirectory( string $path ): void
 	{
 		if( !is_dir( $path ) )

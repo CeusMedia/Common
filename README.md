@@ -248,7 +248,7 @@ The codebase is maintained with strict static analysis and automated tooling:
 
 - **PHPStan Level 8** — all 423 analysed source files pass with zero errors, without baseline
 - **Rector** — automated code modernization rules applied
-- **PHPUnit** — 1,695 tests in 226 test files
+- **PHPUnit** — 1,703 tests in 226 test files
 - **PHP Parallel Lint** — syntax validation across the entire codebase
 
 ## Development

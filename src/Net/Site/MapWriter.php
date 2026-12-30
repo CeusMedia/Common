@@ -57,10 +57,10 @@ class MapWriter
 	 *	Writes Sitemap for List of URLs.
 	 *	@access		public
 	 *	@param		array		$urls				List of URLs for Sitemap
-	 *	@param		int			$mode				Right Mode
+	 *	@param		int			$mode				File permissions of a new file as octal, default: 0644
 	 *	@return		int
 	 */
-	public function write( array $urls, int $mode = 0755 ): int
+	public function write( array $urls, int $mode = 0644 ): int
 	{
 		return static::save($this->fileName, $urls, $mode);
 	}
@@ -71,10 +71,10 @@ class MapWriter
 	 *	@static
 	 *	@param		string		$fileName			File Name of Sitemap XML File
 	 *	@param		array		$urls				List of URLs for Sitemap
-	 *	@param		int			$mode				Right Mode
+	 *	@param		int			$mode				File permissions of a new file as octal, default: 0644
 	 *	@return		int
 	 */
-	public static function save( string $fileName, array $urls, int $mode = 0777 ): int
+	public static function save( string $fileName, array $urls, int $mode = 0644 ): int
 	{
 		$builder	= new MapBuilder();
 		$file		= new FileWriter( $fileName, $mode );
