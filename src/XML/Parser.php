@@ -96,7 +96,6 @@ class Parser
 	protected function createParser(): XMLParser
 	{
 		$parser		= xml_parser_create();
-		xml_set_object( $parser, $this );
 		foreach( $this->options as $key => $value )
 			xml_parser_set_option( $parser, $key, $value );
 		return $parser;
@@ -236,7 +235,6 @@ class Parser
 		$this->last = [&$data];
 		if( xml_parse( $parser, $xml ) !== 1 )
 			$this->handleError( $parser );
-		xml_parser_free( $parser );
 		return $data;
 	}
 }

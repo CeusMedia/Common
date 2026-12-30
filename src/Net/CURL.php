@@ -150,7 +150,6 @@ class CURL
 	 */
 	public function close(): void
 	{
-		curl_close( $this->handle );
 		$this->handle = NULL;
 	}
 

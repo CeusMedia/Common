@@ -251,9 +251,6 @@ class TransparentWatermark
 		$height		= $imageInfos[1];
 		$type		= $imageInfos[2];
 
-		if( $this->stampImage )
-			imagedestroy( $this->stampImage );
-
 		$this->stampImage = $this->readImage( $stampFile, $type );
 
 		if( !$this->stampImage ){

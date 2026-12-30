@@ -273,8 +273,6 @@ class Image
 			throw new Exception( 'Image "'.$fileName.'" is not of a supported type' );
 		if( !$tolerateAnimatedGif && self::isAnimated( $fileName ) )
 			throw new RuntimeException( 'Animated GIFs are not supported' );
-		if( $this->resource )
-			imagedestroy( $this->resource );
 		$this->type		= $info[2];
 		$resource		= match( $this->type ){
 			IMAGETYPE_GIF	=> imagecreatefromgif( $fileName ),
@@ -350,9 +348,6 @@ class Image
 	 */
 	public function setResource( GdImage $resource, int $alpha = 0 ): self
 	{
-		if( $this->resource )
-			imagedestroy( $this->resource );
-
 		$this->resource	= $resource;
 		$this->width	= imagesx( $resource );
 		$this->height	= imagesy( $resource );

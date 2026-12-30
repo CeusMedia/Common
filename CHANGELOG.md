@@ -9,6 +9,10 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ## [Unreleased]
 
+### Fixed
+- `Alg\JS\Minifier` called `ord()` with empty strings at the end of the input, which is deprecated in PHP 8.5.
+- Removed usage of functions and syntax deprecated in PHP 8.4 and 8.5: non-canonical casts (`(boolean)`, `(double)`), backtick operator (`CLI\Dimensions`), `xml_set_object()`, `xml_parser_free()`, `curl_close()`, `finfo_close()`, `imagedestroy()`, `ReflectionMethod::setAccessible()`, `str_getcsv()` without escape argument. PHP 8.3 is still supported. Exception: `Net\XMPP\XMPPHP\BOSH` still uses `xml_set_object()`; the class is not usable (XML handlers point to missing methods) and is removed in 1.2.
+
 ## [1.1.1] - 2026-11-12
 
 ### Changed

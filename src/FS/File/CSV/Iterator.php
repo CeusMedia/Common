@@ -256,7 +256,7 @@ class Iterator implements BaseIterator
 		}
 		if( $this->currentNr === 0 )
 			$line	= $this->removeBOM( $line );
-		$data	= str_getcsv( $line, $this->delimiter, $this->enclosure );
+		$data	= str_getcsv( $line, $this->delimiter, $this->enclosure, '\\' );
 
 		$map	= [];
 		foreach( $data as $key => $value ){

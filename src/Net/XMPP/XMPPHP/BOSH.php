@@ -130,7 +130,6 @@ class BOSH
 			$output = curl_exec($ch);
 			$this->http_buffer[] = $output;
 		}
-		curl_close($ch);
 		return $output;
 	}
 
@@ -220,7 +219,7 @@ class BOSH
 	{
 		$_SESSION['XMPPHP_BOSH_RID'] = (string) $this->rid;
 		$_SESSION['XMPPHP_BOSH_SID'] = (string) $this->sid;
-		$_SESSION['XMPPHP_BOSH_authed'] = (boolean) $this->authed;
+		$_SESSION['XMPPHP_BOSH_authed'] = (bool) $this->authed;
 		$_SESSION['XMPPHP_BOSH_jid'] = (string) $this->jid;
 		$_SESSION['XMPPHP_BOSH_fulljid'] = (string) $this->fulljid;
 	}

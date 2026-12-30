@@ -45,7 +45,7 @@ class ObjectDeserializerTest extends BaseCase
 		$this->object->boolean	= true;
 		$this->object->integer	= 1;
 		$this->object->float	= (float) 1.23;
-		$this->object->double	= (double) 2.34;
+		$this->object->double	= (float) 2.34;
 		$this->object->string	= "content";
 		$this->object->list		= array( "item1", "item2" );
 		$this->object->array	= array( "key" => "value" );

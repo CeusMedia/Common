@@ -222,9 +222,6 @@ class MethodFactory
 				$parameters,
 			];
 		}
-		if( $allowProtected && version_compare( PHP_VERSION, '5.3.2' ) >= 0 )
-			//  @see http://php.net/manual/de/reflectionmethod.setaccessible.php
-			$method->setAccessible( TRUE );
 		//  if Method Parameters are set
 		if( $parameters )
 			//  invoke Method with Parameters

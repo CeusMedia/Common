@@ -104,12 +104,12 @@ class DevOutputTest extends BaseCase
 	{
 		$output		= new DevOutput();
 		$assertion	= "[F] 3.1415926\n";
-		$creation	= $output->printMixed( (double) 3.1415926, 0, NULL, NULL, NULL, TRUE );
+		$creation	= $output->printMixed( (float) 3.1415926, 0, NULL, NULL, NULL, TRUE );
 		self::assertEquals( $assertion, $creation );
 
 		$output->setChannel( 'html' );
 		$assertion	= "[F] 3.1415926<br/>";
-		$creation	= $output->printMixed( (double) 3.1415926, 0, NULL, NULL, NULL, TRUE );
+		$creation	= $output->printMixed( (float) 3.1415926, 0, NULL, NULL, NULL, TRUE );
 		self::assertEquals( $assertion, $creation );
 	}
 

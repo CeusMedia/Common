@@ -140,8 +140,6 @@ class CrossDomainProxy
 
 		//  get Service Response
 		$response	= curl_exec( $curl );
-		//  close cURL Handler
-		curl_close( $curl );
 
 		//  check Response for Exception
 		if( $throwException && is_string( $response ) ){

@@ -146,7 +146,7 @@ class Minifier
 							break;
 						}
 
-						if (ord($this->a ?? '') <= self::ORD_LF) {
+						if (self::charCode($this->a) <= self::ORD_LF) {
 							throw new MinifierException('Unterminated string literal.');
 						}
 
@@ -186,7 +186,7 @@ class Minifier
 								} elseif ($this->a === '\\') {
 									$this->output .= $this->a;
 									$this->a			 = $this->get();
-								} elseif (ord($this->a ?? '') <= self::ORD_LF) {
+								} elseif (self::charCode($this->a) <= self::ORD_LF) {
 									throw new MinifierException('Unterminated regular expression set in regex literal.');
 								}
 							}
@@ -195,7 +195,7 @@ class Minifier
 						} elseif ($this->a === '\\') {
 							$this->output .= $this->a;
 							$this->a			 = $this->get();
-						} elseif (ord($this->a ?? '') <= self::ORD_LF) {
+						} elseif (self::charCode($this->a) <= self::ORD_LF) {
 							throw new MinifierException('Unterminated regular expression literal.');
 						}
 
@@ -205,6 +205,17 @@ class Minifier
 					$this->b = $this->next();
 				}
 		}
+	}
+
+	/**
+	 *	Returns byte value of the first character, 0 for NULL or an empty string.
+	 *	PHP 8.5 deprecates ord() for strings not being exactly one byte long.
+	 *	@param		string|NULL	$c
+	 *	@return		int
+	 */
+	protected static function charCode(?string $c): int
+	{
+		return (null === $c || '' === $c) ? 0 : ord($c[0]);
 	}
 
 	/**
@@ -230,7 +241,7 @@ class Minifier
 			return "\n";
 		}
 
-		if ($c === null || $c === "\n" || ord($c) >= self::ORD_SPACE) {
+		if ($c === null || $c === "\n" || self::charCode($c) >= self::ORD_SPACE) {
 			return $c;
 		}
 
@@ -245,7 +256,7 @@ class Minifier
 	 */
 	protected function isAlphaNum(?string $c): bool
 	{
-		return ord($c ?? '') > 126 || $c === '\\' || preg_match('/^[\w\$]$/', $c ?? '') === 1;
+		return self::charCode($c) > 126 || $c === '\\' || preg_match('/^[\w\$]$/', $c ?? '') === 1;
 	}
 
 	/**
@@ -367,7 +378,7 @@ class Minifier
 					for (;;) {
 						$c = $this->get();
 
-						if (ord($c ?? '') <= self::ORD_LF) {
+						if (self::charCode($c) <= self::ORD_LF) {
 							return $c;
 						}
 					}

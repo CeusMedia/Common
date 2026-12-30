@@ -155,7 +155,6 @@ class File extends AbstractNode
 			if( FALSE === $fileInfo )
 				throw new RuntimeException( 'Opening fileinfo database failed' );
 			$mimeType	= finfo_file( $fileInfo, realpath( $this->pathName ) ?: $this->pathName );
-			finfo_close( $fileInfo );
 			return (string) $mimeType;
 		}
 		else if( !str_starts_with( PHP_OS, "WIN" ) ){
@@ -221,7 +220,6 @@ class File extends AbstractNode
 			if( FALSE === $fileInfo )
 				throw new RuntimeException( 'Opening fileinfo database failed' );
 			$mimeType	= finfo_file( $fileInfo, realpath( $this->pathName ) ?: $this->pathName );
-			finfo_close( $fileInfo );
 			return (string) $mimeType;
 		}
 		else if( !str_starts_with( PHP_OS, "WIN" ) ){

@@ -208,8 +208,6 @@ class Connection
 		$status		= (int) curl_getinfo( $curl, CURLINFO_HTTP_CODE );
 		$error		= curl_error( $curl );
 
-		curl_close( $curl );
-
 		if( !is_string( $response ) )
 			throw new RuntimeException( 'S3 connection failed: '.$error );
 
