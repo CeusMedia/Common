@@ -9,8 +9,14 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
+### Added
+- `Net\S3`: `Connection`, `Client` and `Sync` to read, write, list, delete and synchronize objects of S3 compatible storages.
+
 ### Changed
 - Composer: `ext-mbstring` is required now (it was used without being declared).
+- `Net\Reader` has default timeouts, as announced in 1.1.1: 30 seconds for a request and 10 seconds to connect. A global timeout set by `Net\CURL::setTimeOut()` takes precedence over these defaults; `setTimeout( 0 )` disables the limit.
 - Changes of behaviour from the refactoring branch (1.1.x-refactor), held back in 1.1.1, have been taken over (`Stack` has been changed in addition):
 - `ADT\Collection\Queue::top()` and `bottom()` return the first and last element without removing it, as documented (they removed the element before).
 - `ADT\Collection\Stack::top()` and `bottom()` return the last and first added element without removing it, like `Queue` (they removed the element before).
@@ -31,14 +37,6 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 - `UI\Image\Graphviz\Renderer::saveAsImage()` throws an `OutOfBoundsException` for invalid output types.
 - `XML\DOM\UrlReader` accepts Atom and RDF feeds (`application/atom+xml`, `application/rdf+xml`).
 - `XML\RPC\Client` throws a `RuntimeException` for fault responses (they were returned as empty result).
-
-### Fixed
-- `FS\File\INI::remove()` failed with a `TypeError` for a missing section; it returns `FALSE` now.
-- `FS\File\CSS\Relocator` keeps fragment URLs like `url(#id)` and empty URLs.
-
-## [1.2.0] - 2026-11-27
-
-### Changed
 - `Net\AtomTime`: new `setServer()` to choose the NTP server, port and timeout. A missing response throws an `IO` exception after the timeout (5 seconds by default) – it waited for `default_socket_timeout` before; connection errors throw without PHP warnings.
 - Tests: no test depends on external hosts anymore – HTTP clients and URL readers are tested against PHP's built-in web server (`Net\Reader`, `XML\RSS\Reader`, `XML\ElementReader`, `XML\DOM\XPathQuery`), `Net\AtomTime` against a local NTP server.
 - Deprecated methods are marked with `#[\Deprecated]`, so PHP reports their usage as `E_USER_DEPRECATED`: `Loader::registerNew()`, `Loader::registerAutoloader()`, `Loader::unregisterAutoloader()`, `CLI\ArgumentParser::parseArguments()`.
@@ -87,6 +85,8 @@ Entries for releases up to 1.0.1 were reconstructed from git history, tags and G
 - Passwords, API keys and credentials are marked with `#[\SensitiveParameter]`, so they are hidden in stack traces, logs and error trackers: `ADT\URL` (`setAuth()`, `setHost()`, `setPassword()`), `Alg\Crypt\PasswordStrength`, `Net\API\DDNSS`, `Net\API\Dyn`, `Net\API\Google\Request`, `Net\API\Gravatar`, `Net\FTP\Client`, `Net\FTP\Connection::login()`, `Net\HTTP\CrossDomainProxy`, `Net\HTTP\Reader` and `Net\Reader` (`setBasicAuth()`, `setProxy()`), `Net\SVN\Client::authenticate()`, `Net\XMPP\MessageSender::connect()` and `Net\XMPP\XMPPHP\XMPP`.
 
 ### Fixed
+- `FS\File\INI::remove()` failed with a `TypeError` for a missing section; it returns `FALSE` now.
+- `FS\File\CSS\Relocator` keeps fragment URLs like `url(#id)` and empty URLs.
 - `XML\DOM\PEAR\PackageReader::getPackageDataFromXmlFile()` returned an always empty key `release`, and the key `releases` only if the package has releases. Now `releases` is always set and `release` is removed.
 - `Net\HTTP\Reader::get()` returned responses without headers and always with status `200 OK`.
 - `Net\HTTP\Reader` and `Net\CURL`: binary response bodies were damaged, since header and body were split by characters instead of bytes.

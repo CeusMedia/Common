@@ -24,6 +24,23 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class OutputTest extends BaseCase
 {
+	/**	@var	string|FALSE	$term		Environment variable TERM before test */
+	protected string|false $term;
+
+	/**
+	 *	Simulates a terminal, since there is no output in headless environments (like CI runners).
+	 */
+	public function setUp(): void
+	{
+		$this->term	= getenv( 'TERM' );
+		putenv( 'TERM=xterm' );
+	}
+
+	public function tearDown(): void
+	{
+		putenv( FALSE === $this->term ? 'TERM' : 'TERM='.$this->term );
+	}
+
 	public function testAppend1(): void
 	{
 		$output	= new Output();

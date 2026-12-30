@@ -10,6 +10,8 @@ namespace CeusMedia\CommonTest\FS\File;
 
 use CeusMedia\Common\FS\File\PdfToImage;
 use CeusMedia\CommonTest\BaseCase;
+use Imagick;
+use ImagickException;
 
 /**
  *	TestUnit of FS_File_PdfToImage.
@@ -18,11 +20,23 @@ use CeusMedia\CommonTest\BaseCase;
  */
 class PdfToImageTest extends BaseCase
 {
-	public function testConvert()
+	/**
+	 *	Skips tests if Imagick is missing or can not read PDF files (missing Ghostscript or denied by policy).
+	 */
+	public function setUp(): void
 	{
 		if( !extension_loaded( 'imagick' ) )
 			self::markTestSkipped( 'Extension "imagick" not loaded' );
+		try{
+			( new Imagick() )->readImage( __DIR__.'/test1.pdf' );
+		}
+		catch( ImagickException $e ){
+			self::markTestSkipped( 'Imagick can not read PDF files, Ghostscript may be missing: '.$e->getMessage() );
+		}
+	}
 
+	public function testConvert()
+	{
 		$sourceFile		= __DIR__.'/test1.pdf';
 		$targetFile		= __DIR__.'/test1.pdf.png';
 
@@ -33,9 +47,6 @@ class PdfToImageTest extends BaseCase
 
 	public function testWrite()
 	{
-		if( !extension_loaded( 'imagick' ) )
-			self::markTestSkipped( 'Extension "imagick" not loaded' );
-
 		$sourceFile		= __DIR__.'/test1.pdf';
 		$targetFile		= __DIR__.'/test1.pdf.png';
 

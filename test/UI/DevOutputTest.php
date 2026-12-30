@@ -23,6 +23,9 @@ class DevOutputTest extends BaseCase
 	/**	@var	string		$defaultChannel		Default channel before test */
 	protected string $defaultChannel;
 
+	/**	@var	string|FALSE	$shell				Environment variable SHELL before test */
+	protected string|false $shell;
+
 	/**
 	 *	Setup for every Test.
 	 *	@access		public
@@ -31,6 +34,9 @@ class DevOutputTest extends BaseCase
 	public function setUp(): void
 	{
 		$this->defaultChannel	= DevOutput::$defaultChannel;
+		//  channel detection depends on environment, which may be reduced (like on CI runners)
+		$this->shell	= getenv( 'SHELL' );
+		putenv( 'SHELL=/bin/sh' );
 	}
 
 	/**
@@ -41,6 +47,7 @@ class DevOutputTest extends BaseCase
 	public function tearDown(): void
 	{
 		DevOutput::$defaultChannel	= $this->defaultChannel;
+		putenv( FALSE === $this->shell ? 'SHELL' : 'SHELL='.$this->shell );
 	}
 
 	/**

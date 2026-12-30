@@ -50,6 +50,12 @@ use RuntimeException;
  */
 class Reader
 {
+	/**	Default maximum time of request in seconds */
+	public const int DEFAULT_TIMEOUT			= 30;
+
+	/**	Default maximum time to connect in seconds */
+	public const int DEFAULT_CONNECT_TIMEOUT	= 10;
+
 	/**	@var		string|NULL			$body			Result content of response */
 	protected ?string $body				= NULL;
 
@@ -83,11 +89,11 @@ class Reader
 	/**	@var		boolean				$verifyPeer		Flag: verify Peer, enabled by default */
 	protected bool $verifyPeer			= TRUE;
 
-	/**	@var		integer				$timeout		Maximum time of request in seconds, 0 for default of cURL (no limit until 1.2) */
-	protected int $timeout				= 0;
+	/**	@var		integer|NULL		$timeout		Maximum time of request in seconds, 0 for no limit, NULL for global timeout or default */
+	protected ?int $timeout				= NULL;
 
-	/**	@var		integer				$connectTimeout	Maximum time to connect in seconds, 0 for default of cURL (until 1.2) */
-	protected int $connectTimeout		= 0;
+	/**	@var		integer|NULL		$connectTimeout	Maximum time to connect in seconds, 0 for default of cURL, NULL for global timeout or default */
+	protected ?int $connectTimeout		= NULL;
 
 	/**	@var		string|NULL			$proxyAddress	Domain or IP (and port) of proxy server */
 	protected ?string $proxyAddress		= NULL;
@@ -124,11 +130,9 @@ class Reader
 
 		$curl->setOption( CURLOPT_SSL_VERIFYHOST, $this->verifyHost ? 2 : 0 );
 		$curl->setOption( CURLOPT_SSL_VERIFYPEER, $this->verifyPeer );
-		//  timeouts are only set if configured, so a global timeout set by Net\CURL::setTimeOut() still applies
-		if( $this->timeout > 0 )
-			$curl->setOption( CURLOPT_TIMEOUT, $this->timeout );
-		if( $this->connectTimeout > 0 )
-			$curl->setOption( CURLOPT_CONNECTTIMEOUT, $this->connectTimeout );
+		//  timeouts of reader take precedence over a global timeout set by Net\CURL::setTimeOut(), otherwise use defaults
+		$curl->setOption( CURLOPT_TIMEOUT, $this->timeout ?? $curl->getOption( CURLOPT_TIMEOUT ) ?? self::DEFAULT_TIMEOUT );
+		$curl->setOption( CURLOPT_CONNECTTIMEOUT, $this->connectTimeout ?? $curl->getOption( CURLOPT_CONNECTTIMEOUT ) ?? self::DEFAULT_CONNECT_TIMEOUT );
 		$curl->setOption( CURLOPT_FOLLOWLOCATION, !ini_get( 'safe_mode' ) && !ini_get( 'open_basedir' ) );
 		$curl->setOption( CURLOPT_HEADER, TRUE );
 		if( self::$userAgent )
@@ -297,8 +301,8 @@ class Reader
 
 	/**
 	 *	Sets maximum time to connect in seconds (CURLOPT_CONNECTTIMEOUT).
-	 *	Default: 0, which keeps the default of cURL (300 seconds) or Net\CURL::setTimeOut().
-	 *	A default of 10 seconds will follow in 1.2.
+	 *	Default: 10 seconds or the global timeout set by Net\CURL::setTimeOut().
+	 *	Use 0 for the default of cURL (300 seconds).
 	 *	@access		public
 	 *	@param		integer		$seconds	Maximum time to connect in seconds
 	 *	@return		self
@@ -327,8 +331,8 @@ class Reader
 
 	/**
 	 *	Sets maximum time of request in seconds (CURLOPT_TIMEOUT).
-	 *	Default: 0, which keeps the default of cURL (no limit) or Net\CURL::setTimeOut().
-	 *	A default of 30 seconds will follow in 1.2.
+	 *	Default: 30 seconds or the global timeout set by Net\CURL::setTimeOut().
+	 *	Use 0 for no limit, e.g. for large downloads.
 	 *	@access		public
 	 *	@param		integer		$seconds	Maximum time of request in seconds
 	 *	@return		self

@@ -407,6 +407,11 @@ nav:
       - "HTTP\\Status": api/Net/HTTP/Status.md
       - "HTTP\\UploadErrorHandler": api/Net/HTTP/UploadErrorHandler.md
       - "Reader": api/Net/Reader.md
+      - "S3\\Client": api/Net/S3/Client.md
+      - "S3\\Connection": api/Net/S3/Connection.md
+      - "S3\\Item": api/Net/S3/Item.md
+      - "S3\\Sync": api/Net/S3/Sync.md
+      - "S3\\Sync\\Difference": api/Net/S3/Sync/Difference.md
       - "Site\\Crawler": api/Net/Site/Crawler.md
       - "Site\\MapBuilder": api/Net/Site/MapBuilder.md
       - "Site\\MapCreator": api/Net/Site/MapCreator.md

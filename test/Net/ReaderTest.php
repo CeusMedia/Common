@@ -242,7 +242,7 @@ class ReaderTest extends BaseCase
 	}
 
 	/**
-	 *	Tests defaults: TLS verification is enabled and timeouts are not set (until 1.2).
+	 *	Tests defaults: TLS verification is enabled and timeouts are set.
 	 *	@access		public
 	 *	@return		void
 	 */
@@ -252,8 +252,8 @@ class ReaderTest extends BaseCase
 
 		self::assertSame( 2, $curl->getOption( CURLOPT_SSL_VERIFYHOST ) );
 		self::assertTrue( $curl->getOption( CURLOPT_SSL_VERIFYPEER ) );
-		self::assertNull( $curl->getOption( CURLOPT_TIMEOUT ) );
-		self::assertNull( $curl->getOption( CURLOPT_CONNECTTIMEOUT ) );
+		self::assertSame( 30, $curl->getOption( CURLOPT_TIMEOUT ) );
+		self::assertSame( 10, $curl->getOption( CURLOPT_CONNECTTIMEOUT ) );
 		self::assertSame( CURLPROTO_HTTP | CURLPROTO_HTTPS, $curl->getOption( CURLOPT_PROTOCOLS ) );
 	}
 
@@ -292,6 +292,10 @@ class ReaderTest extends BaseCase
 
 			$curl	= $this->createExposedReader()->setTimeout( 5 )->exposeCreateCurl();
 			self::assertSame( 5, $curl->getOption( CURLOPT_TIMEOUT ) );
+			self::assertSame( 15, $curl->getOption( CURLOPT_CONNECTTIMEOUT ) );
+
+			$curl	= $this->createExposedReader()->setTimeout( 0 )->exposeCreateCurl();
+			self::assertSame( 0, $curl->getOption( CURLOPT_TIMEOUT ) );
 		}
 		finally{
 			\CeusMedia\Common\Net\CURL::setTimeOut( 0 );
@@ -313,8 +317,8 @@ class ReaderTest extends BaseCase
 
 		$reader->setTimeout( 0 )->setConnectTimeout( -1 );
 		$curl	= $reader->exposeCreateCurl();
-		self::assertNull( $curl->getOption( CURLOPT_TIMEOUT ) );
-		self::assertNull( $curl->getOption( CURLOPT_CONNECTTIMEOUT ) );
+		self::assertSame( 0, $curl->getOption( CURLOPT_TIMEOUT ) );
+		self::assertSame( 0, $curl->getOption( CURLOPT_CONNECTTIMEOUT ) );
 
 		$curl	= $reader->exposeCreateCurl( ['CURLOPT_TIMEOUT' => 7] );
 		self::assertSame( 7, $curl->getOption( CURLOPT_TIMEOUT ) );

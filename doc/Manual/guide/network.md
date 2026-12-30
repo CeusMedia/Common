@@ -49,9 +49,9 @@ $body	= $reader->read( [CURLOPT_ENCODING => '', 'CURLOPT_REFERER' => 'https://ex
 ```
 
 !!! info "Timeouts"
-    Without `setTimeout()` and `setConnectTimeout()`, no timeouts are set, so the defaults of cURL apply
-    (no limit for the request) – or a global timeout set by `Net\CURL::setTimeOut()`.
-    Set timeouts for every request to a foreign server.
+    By default, a request may take 30 seconds and connecting 10 seconds – or as long as set by the global
+    `Net\CURL::setTimeOut()`. Timeouts set on the reader take precedence. For large downloads, use a higher
+    value or `setTimeout( 0 )` for no limit.
 
 ### Errors
 
