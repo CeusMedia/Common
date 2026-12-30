@@ -54,7 +54,7 @@ A manual with guides and an API reference is built by MkDocs from `doc/Manual/`:
 - **No boilerplate** — Ready-to-use classes for tasks you'd otherwise reimplement
 - **PSR-compliant** — Follows PSR-12 coding standards and PSR-16 Simple Cache
 - **Modern PHP** — Strict types, typed properties, union types and match expressions
-- **Well-tested** — 1,500 PHPUnit tests and PHPStan Level 6 static analysis
+- **Well-tested** — 1,600+ PHPUnit tests and PHPStan Level 8 static analysis
 - **Single dependency** — Only requires `psr/simple-cache`, no heavy framework dependencies
 - **Namespace-organized** — Clear categorization makes finding the right class intuitive
 
@@ -246,9 +246,9 @@ $html = ColorConverter::rgb2html([220, 20, 60]); // 'DC143C'
 
 The codebase is maintained with strict static analysis and automated tooling:
 
-- **PHPStan Level 6** — all 419 analysed source files pass with zero errors, without baseline
+- **PHPStan Level 8** — all 423 analysed source files pass with zero errors, without baseline
 - **Rector** — automated code modernization rules applied
-- **PHPUnit** — 1,508 tests in 207 test files
+- **PHPUnit** — 1,672 tests in 220 test files
 - **PHP Parallel Lint** — syntax validation across the entire codebase
 
 ## Development
